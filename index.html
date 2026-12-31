@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eric Nguyen, lifestyle and tech creator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Gen Z lifestyle and tech creator, based in LA and Vancouver.">
+<meta name="theme-color" content="#faf6ec">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Eric Nguyen">
+<meta property="og:description" content="Gen Z lifestyle and tech creator, based in LA and Vancouver.">
+<meta property="og:url" content="https://eric-nguuyen.github.io/">
+<meta property="og:image" content="https://eric-nguuyen.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@font-face{font-family:Geist;font-weight:100 900;font-display:swap;src:url(fonts/geist.woff2) format("woff2")}
+@font-face{font-family:"Geist Mono";font-weight:100 900;font-display:swap;src:url(fonts/geist-mono.woff2) format("woff2")}
+:root{
+  --cream:#faf6ec;--ink:#14110d;--orange:#ff5a1f;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --pad:max(20px,env(safe-area-inset-left));
+  --line:color-mix(in srgb,currentColor 18%,transparent);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;background:var(--cream)}
+body{font:400 17px/1.45 Geist,system-ui,sans-serif;background:var(--cream);color:var(--ink);transition:background-color .6s var(--ease),color .6s var(--ease);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.dark{background:var(--ink);color:var(--cream)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:4px;border-radius:6px}
+.end :focus-visible{outline-color:var(--ink)}
+.wrap{max-width:1360px;margin:0 auto;padding-inline:var(--pad)}
+.mono{font:400 13px/1.4 "Geist Mono",ui-monospace,monospace}
+h1,h2{font-weight:900;letter-spacing:-.05em;line-height:.88}
+
+/* top. The minimum height keeps the videos low enough that the page starts out cream */
+header{min-height:66svh}
+.top{display:flex;justify-content:space-between;gap:16px;padding-top:max(20px,env(safe-area-inset-top))}
+.top b{font-weight:400;opacity:.62}
+h1{font-size:min(25.2vw,210px);margin:15svh 0 0 -.04em;padding-bottom:.12em}
+h1 span,h2 span{display:inline-block}
+.intro{display:flex;flex-direction:column;gap:24px;margin-top:22px}
+.intro p{font-size:clamp(20px,2.1vw,28px);line-height:1.3;letter-spacing:-.015em;max-width:17em;text-wrap:balance}
+.btns{display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:99px;font-weight:600;white-space:nowrap;transition:transform .25s var(--ease),background-color .25s}
+.btn:active{transform:scale(.96)}
+.btn.go{background:var(--orange);color:var(--ink)}
+.btn.line{box-shadow:inset 0 0 0 1.5px var(--line)}
+
+/* work */
+section{padding-top:clamp(110px,16vw,200px)}
+h2{font-size:clamp(46px,14vw,56px);margin-left:-.03em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
+.tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:var(--bg,#2a251f);color:var(--fg,var(--cream))}
+.tile.wide{grid-column:1/-1;aspect-ratio:4/5}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--cream);font-size:12px}
+.word{position:absolute;left:14px;right:8px;bottom:14px;font-weight:900;font-size:16.4cqw;line-height:.92;letter-spacing:-.05em}
+.wide .word{font-size:min(34cqw,170px);bottom:18px}
+.name{position:absolute;inset:auto 0 0;padding:60px 14px 14px;font-weight:600;line-height:1.2;color:#fff;background:linear-gradient(transparent,rgb(0 0 0/.7))}
+
+/* links */
+.links{list-style:none;padding:0;margin-top:34px;border-top:1px solid var(--line)}
+.links li{border-bottom:1px solid var(--line)}
+.links a{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:20px 0;transition:padding .35s var(--ease)}
+.links b{font-weight:800;font-size:clamp(30px,5vw,60px);letter-spacing:-.04em;line-height:1}
+.links .mono{font-size:14px}
+
+/* contact */
+.end{margin-top:clamp(110px,16vw,200px);padding:0;background:var(--orange);color:var(--ink)}
+.end .wrap{padding-top:56px;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+.end h2{font-size:min(17vw,200px)}
+.mail{display:inline-block;margin-top:34px;font-weight:600;font-size:clamp(19px,2.6vw,34px);letter-spacing:-.02em;border-bottom:2px solid;overflow-wrap:anywhere}
+.end .btns{margin-top:26px}
+.end .btn{background:var(--ink);color:var(--cream)}
+.foot{display:flex;justify-content:space-between;margin-top:90px}
+
+/* floating button */
+.float{position:fixed;z-index:5;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,90px);opacity:0;visibility:hidden;transition:transform .5s var(--ease),opacity .3s,visibility 0s .5s}
+.float.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s}
+.float .btn{box-shadow:0 6px 24px rgb(0 0 0/.28)}
+
+/* video player */
+dialog{border:0;padding:0;margin:auto;background:none;max-width:none;max-height:none}
+dialog::backdrop{background:rgb(0 0 0/.9)}
+dialog video{display:block;max-width:100vw;max-height:86svh;border-radius:14px}
+dialog .btns{justify-content:center;margin-top:14px}
+dialog .btn{background:var(--cream);color:var(--ink)}
+
+/* motion: fade in and rise 40px */
+.js .r{opacity:0;transform:translateY(40px);transition:opacity .84s var(--ease),transform .84s var(--ease);transition-delay:var(--d,0s)}
+.js .w span{opacity:0;transform:perspective(700px) translateY(.42em) rotateX(-22deg);transform-origin:50% 100%;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*90ms)}
+.js .r.in,.js .w.in span{opacity:1;transform:none}
+@media (hover:hover){.links a:hover{padding-inline:14px}.btn:hover{transform:translateY(-2px)}}
+@media (min-width:760px){
+  :root{--pad:36px}
+  h1{font-size:min(17.2vw,250px);margin-top:20svh;white-space:nowrap}
+  h1 br{display:none}
+  .intro{flex-direction:row;justify-content:space-between;align-items:flex-end;margin-top:34px}
+  h2{font-size:clamp(76px,10vw,140px)}
+  .end h2{font-size:min(13.5vw,200px)}
+  .grid{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:56px}
+  .tile.wide{aspect-ratio:16/9}
+}
+@media (min-width:1080px){
+  .grid{grid-template-columns:repeat(6,1fr)}
+  .tile.wide{grid-column:span 2;aspect-ratio:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,.js .r,.js .w span{transition:none!important}
+  .js .r,.js .w span{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="wrap" id="top">
+    <div class="top mono"><span>LA <b data-off="America/Los_Angeles"></b></span><span>Vancouver <b data-off="Etc/GMT+7"></b></span></div>
+    <h1 class="w" aria-label="Eric Nguyen"><span>Eric</span><br> <span style="--i:1">Nguyen</span></h1>
+    <div class="intro">
+      <p class="r" style="--d:.25s">Gen Z lifestyle and tech creator, based in LA and Vancouver.</p>
+      <div class="btns r" id="cta" style="--d:.35s"><a class="btn go" href="#contact">Work with me</a><a class="btn line" id="watch" href="#work">Watch</a></div>
+    </div>
+  </header>
+
+  <section id="work" class="wrap">
+    <h2 class="w"><span>My</span> <span style="--i:1">videos</span></h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="links" class="wrap">
+    <h2 class="w"><span>Find</span> <span style="--i:1">me</span> <span style="--i:2">here</span></h2>
+    <ul class="links">
+      <li class="r"><a href="https://www.tiktok.com/@eric.n" target="_blank" rel="noopener"><b>TikTok</b><span class="mono">@eric.n</span></a></li>
+      <li class="r"><a href="https://www.instagram.com/eric.nvd/" target="_blank" rel="noopener"><b>Instagram</b><span class="mono">@eric.nvd</span></a></li>
+      <li class="r"><a href="https://www.youtube.com/@eric.nguuyen" target="_blank" rel="noopener"><b>YouTube</b><span class="mono">@eric.nguuyen</span></a></li>
+    </ul>
+  </section>
+</main>
+
+<section class="end" id="contact">
+  <div class="wrap">
+    <h2 class="w"><span>Let’s</span> <span style="--i:1">make</span> <span style="--i:2">something.</span></h2>
+    <a class="mail r" href="mailto:ericnguyen.ugc@gmail.com">ericnguyen.ugc@gmail.com</a>
+    <div class="btns r"><button class="btn" id="copy" type="button" aria-live="polite">Copy email</button></div>
+    <footer class="foot mono"><span>© <span id="yr">2026</span> Eric Nguyen</span><a href="#top">Back to top</a></footer>
+  </div>
+</section>
+
+<div class="float" id="float"><a class="btn go" href="#contact">Work with me</a></div>
+<dialog id="player" aria-label="Video"><video controls playsinline></video><div class="btns"><button class="btn" type="button">Close</button></div></dialog>
+
+<script>
+/* ---- YOUR VIDEOS ----
+   To add one: put the clip in the videos folder, then give its tile a `src` and a `title`.
+   src: "videos/name.mp4"   poster: "videos/name.jpg" (optional)   wide: true makes it the big tile */
+const TILES=[
+  {tag:"Tech",      word:"Tech",      bg:"#ff5a1f",fg:"#14110d",wide:true},
+  {tag:"Lifestyle", word:"Lifestyle",bg:"#faf6ec",fg:"#14110d"},
+  {tag:"LA",        word:"Los Angeles",bg:"#2c2721",fg:"#faf6ec"},
+  {tag:"Vancouver", word:"Vancouver",bg:"#2c2721",fg:"#faf6ec"},
+  {tag:"Next up",   word:"More soon", bg:"#d9d1bf",fg:"#14110d"},
+];
+const $=s=>document.querySelector(s),grid=$('#grid'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+
+TILES.forEach((v,i)=>{
+  const t=el(v.src?'button':'div','tile r'+(v.wide?' wide':''));
+  t.style.cssText=`--bg:${v.bg};--fg:${v.fg};--d:${i%2?0:.08}s`;
+  if(v.src){
+    const m=el('video');Object.assign(m,{src:v.src,muted:true,loop:true,playsInline:true,preload:'metadata'});
+    m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.poster)m.poster=v.poster;
+    t.type='button';t.setAttribute('aria-label','Play '+v.title);
+    t.append(m,el('span','tag mono',v.tag),el('span','name',v.title));
+    t.onclick=()=>openVideo(v);
+  }else{
+    t.append(el('span','tag mono','Coming soon'));
+    const w=el('span','word');v.word.split(' ').forEach((p,j)=>{if(j)w.append(el('br'));w.append(p)});
+    t.append(w);
+  }
+  grid.append(t);
+});
+
+/* until there are videos to watch, Watch goes to the social links */
+if(!TILES.some(v=>v.src))$('#watch').href='#links';
+
+/* player: opens with sound */
+const dlg=$('#player'),pv=dlg.querySelector('video');
+function openVideo(v){pv.src=v.src;dlg.showModal();pv.play().catch(()=>{})}
+dlg.querySelector('button').onclick=()=>dlg.close();
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+dlg.onclose=()=>{pv.pause();pv.removeAttribute('src');pv.load()};
+
+/* fade in and rise as things scroll into view */
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.r,.w').forEach(e=>seen.observe(e));
+
+/* silent previews play only while on screen */
+const play=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.35});
+document.querySelectorAll('.tile video').forEach(v=>play.observe(v));
+
+/* page goes dark while the videos are on screen */
+const work=$('#work');let wasDark=null;
+const shade=()=>{const r=work.getBoundingClientRect(),y=innerHeight*.55,d=r.top<y&&r.bottom>y;
+  if(d===wasDark)return;wasDark=d;
+  document.body.classList.toggle('dark',d);
+  $('meta[name=theme-color]').content=d?'#14110d':'#faf6ec'};
+addEventListener('scroll',shade,{passive:true});addEventListener('resize',shade);shade();
+
+/* floating button: after the first screen, hidden again at the contact block */
+const hide={cta:true,contact:false};
+const fl=new IntersectionObserver(es=>{es.forEach(e=>hide[e.target.id]=e.isIntersecting);$('#float').classList.toggle('on',!hide.cta&&!hide.contact)});
+fl.observe($('#cta'));fl.observe($('#contact'));
+
+/* local times. Vancouver has stayed on UTC-7 all year since March 2026, so its offset is fixed here
+   because older phones still have the old rule. */
+const tick=()=>document.querySelectorAll('[data-off]').forEach(e=>e.textContent=new Date().toLocaleTimeString('en-US',{timeZone:e.dataset.off,hour:'numeric',minute:'2-digit'}));
+tick();setInterval(tick,5000);
+$('#yr').textContent=new Date().getFullYear();
+
+/* copy email */
+let ct;$('#copy').onclick=async e=>{const b=e.currentTarget;
+  try{await navigator.clipboard.writeText('ericnguyen.ugc@gmail.com');b.textContent='Copied'}
+  catch{const s=getSelection(),r=document.createRange();r.selectNodeContents($('.mail'));s.removeAllRanges();s.addRange(r);b.textContent='Selected, now copy it'}
+  clearTimeout(ct);ct=setTimeout(()=>b.textContent='Copy email',2200)};
+</script>
+</body>
+</html>
