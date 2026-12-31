@@ -62,13 +62,13 @@ h1 span,h2 span{display:inline-block}
 section{padding-top:clamp(110px,16vw,200px)}
 h2{font-size:clamp(46px,14vw,56px);margin-left:-.03em}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
-.tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:var(--bg,#2a251f);color:var(--fg,var(--cream))}
-.tile.wide{grid-column:1/-1;aspect-ratio:4/5}
+.tile{position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f;color:#fff}
+.tile.big{grid-column:1/-1;aspect-ratio:4/5}
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.big .name{font-size:24px;padding:80px 16px 16px}
+.hint{margin-top:16px;opacity:.7}
 .tag{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--cream);font-size:12px}
-.word{position:absolute;left:14px;right:8px;bottom:14px;font-weight:900;font-size:16.4cqw;line-height:.92;letter-spacing:-.05em}
-.wide .word{font-size:min(34cqw,170px);bottom:18px}
-.name{position:absolute;inset:auto 0 0;padding:60px 14px 14px;font-weight:600;line-height:1.2;color:#fff;background:linear-gradient(transparent,rgb(0 0 0/.7))}
+.name{position:absolute;inset:auto 0 0;padding:64px 14px 14px;font-weight:600;letter-spacing:-.02em;line-height:1.15;background:linear-gradient(transparent,rgb(0 0 0/.7))}
 
 /* links */
 .links{list-style:none;padding:0;margin-top:34px;border-top:1px solid var(--line)}
@@ -102,7 +102,8 @@ dialog .btn{background:var(--cream);color:var(--ink)}
 .js .r{opacity:0;transform:translateY(40px);transition:opacity .84s var(--ease),transform .84s var(--ease);transition-delay:var(--d,0s)}
 .js .w span{opacity:0;transform:perspective(700px) translateY(.42em) rotateX(-22deg);transform-origin:50% 100%;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*90ms)}
 .js .r.in,.js .w.in span{opacity:1;transform:none}
-@media (hover:hover){.links a:hover{padding-inline:14px}.btn:hover{transform:translateY(-2px)}}
+.tile video{transition:transform .6s var(--ease)}
+@media (hover:hover){.tile:hover video{transform:scale(1.03)}.links a:hover{padding-inline:14px}.btn:hover{transform:translateY(-2px)}}
 @media (min-width:760px){
   :root{--pad:36px}
   h1{font-size:min(17.2vw,250px);margin-top:20svh;white-space:nowrap}
@@ -110,12 +111,9 @@ dialog .btn{background:var(--cream);color:var(--ink)}
   .intro{flex-direction:row;justify-content:space-between;align-items:flex-end;margin-top:34px}
   h2{font-size:clamp(76px,10vw,140px)}
   .end h2{font-size:min(13.5vw,200px)}
-  .grid{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:56px}
-  .tile.wide{aspect-ratio:16/9}
-}
-@media (min-width:1080px){
-  .grid{grid-template-columns:repeat(6,1fr)}
-  .tile.wide{grid-column:span 2;aspect-ratio:auto}
+  .grid{grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
+  .tile.big{grid-column:auto;aspect-ratio:9/16}
+  .name,.big .name{font-size:clamp(20px,2vw,28px);padding:90px 20px 20px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -137,6 +135,7 @@ dialog .btn{background:var(--cream);color:var(--ink)}
 
   <section id="work" class="wrap">
     <h2 class="w"><span>My</span> <span style="--i:1">videos</span></h2>
+    <p class="hint mono r">Tap one to play it with sound.</p>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -164,52 +163,42 @@ dialog .btn{background:var(--cream);color:var(--ink)}
 
 <script>
 /* ---- YOUR VIDEOS ----
-   To add one: put the clip in the videos folder, then give its tile a `src` and a `title`.
-   src: "videos/name.mp4"   poster: "videos/name.jpg" (optional)   wide: true makes it the big tile */
-const TILES=[
-  {tag:"Tech",      word:"Tech",      bg:"#ff5a1f",fg:"#14110d",wide:true},
-  {tag:"Lifestyle", word:"Lifestyle",bg:"#faf6ec",fg:"#14110d"},
-  {tag:"LA",        word:"Los Angeles",bg:"#2c2721",fg:"#faf6ec"},
-  {tag:"Vancouver", word:"Vancouver",bg:"#2c2721",fg:"#faf6ec"},
-  {tag:"Next up",   word:"More soon", bg:"#d9d1bf",fg:"#14110d"},
+   Each one has three files in the videos folder: name.mp4 (with sound, opens on tap),
+   name-preview.mp4 (short and silent, plays in the grid) and name.jpg (cover picture).
+   big: true makes it full width on phones. */
+const VIDEOS=[
+  {file:"best-summer",  title:"How to: Best summer",     tag:"Social app",big:true},
+  {file:"study-habits", title:"10/10 study habits",      tag:"Study app"},
+  {file:"product-shots",title:"Product shots in seconds",tag:"AI photo app"},
 ];
 const $=s=>document.querySelector(s),grid=$('#grid'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 
-TILES.forEach((v,i)=>{
-  const t=el(v.src?'button':'div','tile r'+(v.wide?' wide':''));
-  t.style.cssText=`--bg:${v.bg};--fg:${v.fg};--d:${i%2?0:.08}s`;
-  if(v.src){
-    const m=el('video');Object.assign(m,{src:v.src,muted:true,loop:true,playsInline:true,preload:'metadata'});
-    m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.poster)m.poster=v.poster;
-    t.type='button';t.setAttribute('aria-label','Play '+v.title);
-    t.append(m,el('span','tag mono',v.tag),el('span','name',v.title));
-    t.onclick=()=>openVideo(v);
-  }else{
-    t.append(el('span','tag mono','Coming soon'));
-    const w=el('span','word');v.word.split(' ').forEach((p,j)=>{if(j)w.append(el('br'));w.append(p)});
-    t.append(w);
-  }
+VIDEOS.forEach((v,i)=>{
+  const t=el('button','tile r'+(v.big?' big':'')),m=el('video'),f='videos/'+v.file;
+  t.type='button';t.setAttribute('aria-label',`Play ${v.title}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
+  Object.assign(m,{src:f+'-preview.mp4',poster:f+'.jpg',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
+  m.setAttribute('playsinline','');m.setAttribute('muted','');
+  t.append(m,el('span','tag mono',v.tag),el('span','name',v.title));
+  t.onclick=()=>openVideo(f);
   grid.append(t);
 });
 
-/* until there are videos to watch, Watch goes to the social links */
-if(!TILES.some(v=>v.src))$('#watch').href='#links';
-
 /* player: opens with sound */
-const dlg=$('#player'),pv=dlg.querySelector('video');
-function openVideo(v){pv.src=v.src;dlg.showModal();pv.play().catch(()=>{})}
+const dlg=$('#player'),pv=dlg.querySelector('video'),previews=[...document.querySelectorAll('.tile video')],onScreen=new Set();
+const start=m=>calm||dlg.open||m.play().catch(()=>{});
+function openVideo(f){pv.poster=f+'.jpg';pv.src=f+'.mp4';dlg.showModal();previews.forEach(m=>m.pause());pv.play().catch(()=>{})}
 dlg.querySelector('button').onclick=()=>dlg.close();
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
-dlg.onclose=()=>{pv.pause();pv.removeAttribute('src');pv.load()};
+dlg.onclose=()=>{pv.pause();pv.removeAttribute('src');pv.load();onScreen.forEach(start)};
 
 /* fade in and rise as things scroll into view */
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
 document.querySelectorAll('.r,.w').forEach(e=>seen.observe(e));
 
 /* silent previews play only while on screen */
-const play=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.35});
-document.querySelectorAll('.tile video').forEach(v=>play.observe(v));
+const play=new IntersectionObserver(es=>es.forEach(({target:m,isIntersecting:on})=>{if(on){onScreen.add(m);start(m)}else{onScreen.delete(m);m.pause()}}),{threshold:.35});
+previews.forEach(m=>play.observe(m));
 
 /* page goes dark while the videos are on screen */
 const work=$('#work');let wasDark=null;
