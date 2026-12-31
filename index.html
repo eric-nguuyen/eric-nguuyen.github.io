@@ -61,9 +61,12 @@ h1 span,h2 span{display:inline-block}
 /* work */
 section{padding-top:clamp(110px,16vw,200px)}
 h2{font-size:clamp(46px,14vw,56px);margin-left:-.03em}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
+h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top:44px}
+.grid+h3{margin-top:64px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f;color:#fff}
 .tile.big{grid-column:1/-1;aspect-ratio:4/5}
+.tile.wide{grid-column:1/-1;aspect-ratio:1}
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hint{margin-top:16px;opacity:.7}
 .tag{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--cream);font-size:12px}
@@ -110,8 +113,11 @@ dialog .btn{background:var(--cream);color:var(--ink)}
   .intro{flex-direction:row;justify-content:space-between;align-items:flex-end;margin-top:34px}
   h2{font-size:clamp(76px,10vw,140px)}
   .end h2{font-size:min(13.5vw,200px)}
-  .grid{grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
-  .tile.big{grid-column:auto;aspect-ratio:9/16}
+  h3{font-size:clamp(30px,3.2vw,44px);margin-top:60px}
+  .grid+h3{margin-top:96px}
+  .grid{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
+  .tile.big,.tile.wide{grid-column:auto;aspect-ratio:9/16}
+  .tile.double{grid-column:span 2;aspect-ratio:auto}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -134,7 +140,7 @@ dialog .btn{background:var(--cream);color:var(--ink)}
   <section id="work" class="wrap">
     <h2 class="w"><span>My</span> <span style="--i:1">videos</span></h2>
     <p class="hint mono r">Tap one to play it with sound.</p>
-    <div class="grid" id="grid"></div>
+    <div id="videos"></div>
   </section>
 
   <section id="links" class="wrap">
@@ -163,25 +169,36 @@ dialog .btn{background:var(--cream);color:var(--ink)}
 /* ---- YOUR VIDEOS ----
    Each one has three files in the videos folder: name.mp4 (with sound, opens on tap),
    name-preview.mp4 (short and silent, plays in the grid) and name.jpg (cover picture).
-   word is the big label (Tech, SaaS, Lifestyle...); longer words shrink to fit. big: true makes it full width on phones. */
-const VIDEOS=[
-  {file:"best-summer",  word:"Tech",tag:"Social app",big:true},
-  {file:"study-habits", word:"Tech",tag:"Study app"},
-  {file:"product-shots",word:"SaaS",tag:"AI photo app"},
+   word is the big label (Tech, SaaS, Lifestyle...); longer words shrink to fit.
+   size: "big" is full width and tall on phones, "wide" is full width and square, add "double" to also span two columns on
+   a computer. at: which part of the video a wide tile shows (0% top, 100% bottom). */
+const GROUPS=[
+  {title:"With a product",videos:[
+    {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big"},
+    {file:"study-habits", word:"Tech",     tag:"Study app"},
+    {file:"product-shots",word:"SaaS",     tag:"AI photo app"},
+    {file:"skincare",     word:"Health",   tag:"Skincare product",size:"wide",at:"64%"},
+  ]},
+  {title:"Just me",videos:[
+    {file:"make-friends", word:"Lifestyle",tag:"Campus life",size:"wide double",at:"48%"},
+    {file:"study-fast",   word:"Education",tag:"Study tips"},
+    {file:"start-content",word:"Creator",  tag:"Content tips"},
+  ]},
 ];
-const $=s=>document.querySelector(s),grid=$('#grid'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 
-VIDEOS.forEach((v,i)=>{
-  const t=el('button','tile r'+(v.big?' big':'')),m=el('video'),f='videos/'+v.file;
+const tile=(v,i)=>{
+  const t=el('button','tile r '+(v.size||'')),m=el('video'),f='videos/'+v.file,wide=/wide/.test(v.size);
   t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
   Object.assign(m,{src:f+'-preview.mp4',poster:f+'.jpg',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
-  m.setAttribute('playsinline','');m.setAttribute('muted','');
-  const w=el('span','word',v.word);w.style.fontSize=Math.min(v.big?34:31,150/v.word.length)+'cqw';
+  m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)m.style.objectPosition='50% '+v.at;
+  const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,185/v.word.length)+'cqw':Math.min(v.size==='big'?34:31,150/v.word.length)+'cqw';
   t.append(m,el('span','tag mono',v.tag),w);
   t.onclick=()=>openVideo(f);
-  grid.append(t);
-});
+  return t;
+};
+GROUPS.forEach(g=>{const d=el('div','grid');d.append(...g.videos.map(tile));$('#videos').append(el('h3','r',g.title),d)});
 
 /* player: opens with sound */
 const dlg=$('#player'),pv=dlg.querySelector('video'),previews=[...document.querySelectorAll('.tile video')],onScreen=new Set();
