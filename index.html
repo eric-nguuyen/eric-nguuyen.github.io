@@ -15,7 +15,15 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.classList.add('js')</script>
+<script>
+document.documentElement.classList.add('js');
+/* a refresh always starts at the top: don't restore the old scroll spot, and drop any #contact left in the address */
+history.scrollRestoration='manual';
+if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  addEventListener('pageshow',()=>scrollTo({top:0,behavior:'instant'}),{once:true});
+}
+</script>
 <style>
 @font-face{font-family:Geist;font-weight:100 900;font-display:swap;src:url(fonts/geist.woff2) format("woff2")}
 @font-face{font-family:"Geist Mono";font-weight:100 900;font-display:swap;src:url(fonts/geist-mono.woff2) format("woff2")}
@@ -222,6 +230,10 @@ fl.observe($('#cta'));fl.observe($('#contact'));
 const tick=()=>document.querySelectorAll('[data-off]').forEach(e=>e.textContent=new Date().toLocaleTimeString('en-US',{timeZone:e.dataset.off,hour:'numeric',minute:'2-digit'}));
 tick();setInterval(tick,5000);
 $('#yr').textContent=new Date().getFullYear();
+
+/* buttons that jump down the page scroll there without changing the address */
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:calm?'auto':'smooth'})}));
 
 /* copy email */
 let ct;$('#copy').onclick=async e=>{const b=e.currentTarget;
