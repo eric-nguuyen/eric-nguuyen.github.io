@@ -67,9 +67,10 @@ h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top
 .tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f;color:#fff}
 .tile.big{grid-column:1/-1;aspect-ratio:4/5}
 .tile.wide{grid-column:1/-1;aspect-ratio:1}
-.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--at,50%)}
 .hint{margin-top:16px;opacity:.7}
 .tag{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--cream);font-size:12px}
+.tile:not(.big,.wide) .tag{left:8px;top:8px;padding:4px 7px;font-size:11px}
 .word{position:absolute;inset:auto 0 0;padding:1em .09em .13em;font-weight:900;letter-spacing:-.05em;line-height:.9;background:linear-gradient(transparent,rgb(0 0 0/.62))}
 
 /* links */
@@ -118,6 +119,7 @@ dialog .btn{background:var(--cream);color:var(--ink)}
   .grid{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
   .tile.big,.tile.wide{grid-column:auto;aspect-ratio:9/16}
   .tile.double{grid-column:span 2;aspect-ratio:auto}
+  .double video{object-position:50% var(--at-wide,var(--at,50%))}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -171,7 +173,8 @@ dialog .btn{background:var(--cream);color:var(--ink)}
    name-preview.mp4 (short and silent, plays in the grid) and name.jpg (cover picture).
    word is the big label (Tech, SaaS, Lifestyle...); longer words shrink to fit.
    size: "big" is full width and tall on phones, "wide" is full width and square, add "double" to also span two columns on
-   a computer. at: which part of the video a wide tile shows (0% top, 100% bottom). */
+   a computer. at: which part of the video a wide tile shows (0% top, 100% bottom); atWide: the same for a
+   double tile on a computer. */
 const GROUPS=[
   {title:"With a product",videos:[
     {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big"},
@@ -180,8 +183,8 @@ const GROUPS=[
     {file:"skincare",     word:"Health",   tag:"Skincare product",size:"wide",at:"64%"},
   ]},
   {title:"Just me",videos:[
-    {file:"make-friends", word:"Lifestyle",tag:"Campus life",size:"wide double",at:"48%"},
-    {file:"study-fast",   word:"Education",tag:"Study tips"},
+    {file:"study-fast",   word:"Education",tag:"Study tips",size:"wide double",at:"48%",atWide:"37%"},
+    {file:"make-friends", word:"Lifestyle",tag:"Campus life"},
     {file:"start-content",word:"Creator",  tag:"Content tips"},
   ]},
 ];
@@ -192,8 +195,8 @@ const tile=(v,i)=>{
   const t=el('button','tile r '+(v.size||'')),m=el('video'),f='videos/'+v.file,wide=/wide/.test(v.size);
   t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
   Object.assign(m,{src:f+'-preview.mp4',poster:f+'.jpg',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
-  m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)m.style.objectPosition='50% '+v.at;
-  const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,185/v.word.length)+'cqw':Math.min(v.size==='big'?34:31,150/v.word.length)+'cqw';
+  m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)m.style.setProperty('--at',v.at);if(v.atWide)m.style.setProperty('--at-wide',v.atWide);
+  const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(v.size==='big'?34:31,150/v.word.length)+'cqw';
   t.append(m,el('span','tag mono',v.tag),w);
   t.onclick=()=>openVideo(f);
   return t;
