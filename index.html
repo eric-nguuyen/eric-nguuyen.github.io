@@ -95,16 +95,24 @@ h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top
 .float .btn{box-shadow:0 6px 24px rgb(0 0 0/.28)}
 
 /* video player */
-dialog{border:0;padding:0;margin:auto;background:none;max-width:none;max-height:none}
+dialog{outline:none;border:0;padding:0;margin:auto;background:none;max-width:none;max-height:none}
 dialog::backdrop{background:rgb(0 0 0/.9)}
 /* opens at full size straight away on a blurred cover; the video fades in over it as soon as it plays */
 .screen{position:relative;overflow:hidden;height:min(86svh,177.7vw);aspect-ratio:9/16;border-radius:14px;background:#2a251f}
 .screen::before{content:"";position:absolute;inset:-24px;background:var(--cover) center/cover;filter:blur(16px)}
-.screen::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:3px solid rgb(255 255 255/.3);border-top-color:#fff;opacity:0;animation:spin .8s linear infinite,show .2s .35s forwards}
-.screen.ready::after{display:none}
+.screen::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:3px solid rgb(255 255 255/.3);border-top-color:#fff;opacity:0;display:none;pointer-events:none}
+.screen.wait::after{display:block;animation:spin .8s linear infinite,show .2s .35s forwards}
 .screen video{display:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}
 .screen video.on{display:block}
 .screen.ready video{opacity:1}
+.tap,.bar{position:absolute;inset:0;width:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tap:focus-visible,.bar:focus-visible{outline-offset:-5px;border-radius:14px}
+.tap svg{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px;fill:#fff;filter:drop-shadow(0 2px 10px rgb(0 0 0/.45));opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s var(--ease)}
+.paused .tap svg{opacity:.95;transform:none}
+.bar{inset:auto 0 0;height:40px;cursor:pointer;touch-action:none}
+.bar::before{content:"";position:absolute;left:14px;right:14px;bottom:12px;height:4px;border-radius:4px;background:linear-gradient(#fff,#fff) 0/calc(var(--p,0)*100%) 100% no-repeat rgb(255 255 255/.38);box-shadow:0 0 6px rgb(0 0 0/.25)}
+.oops{position:absolute;inset:auto 24px 50%;text-align:center;font-weight:600;color:#fff;display:none;pointer-events:none}
+.fail .oops{display:block}.fail .tap,.fail .bar{display:none}
 dialog[open]{animation:open .28s var(--ease)}
 @keyframes spin{to{transform:rotate(1turn)}}
 @keyframes show{to{opacity:1}}
@@ -178,7 +186,7 @@ dialog .btn{background:var(--cream);color:var(--ink)}
 </section>
 
 <div class="float" id="float"><a class="btn go" href="#contact">Work with me</a></div>
-<dialog id="player" aria-label="Video"><div class="screen"></div><div class="btns"><button class="btn" type="button">Close</button></div></dialog>
+<dialog id="player" aria-label="Video" tabindex="-1"><div class="screen"><button class="tap" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.9.9 0 0 0 1.4.75l9.6-6.4a.9.9 0 0 0 0-1.5L9.4 4.85A.9.9 0 0 0 8 5.6z"/></svg></button><div class="bar" role="slider" tabindex="0" aria-label="Video position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div><p class="oops">This video didn’t load. Close it and try again.</p></div><div class="btns"><button class="btn" type="button">Close</button></div></dialog>
 
 <script>
 /* ---- YOUR VIDEOS ----
@@ -222,23 +230,44 @@ GROUPS.forEach(g=>{const d=el('div','grid');d.append(...g.videos.map(tile));$('#
    can play it right away. It is let go again when the tile scrolls off. */
 const dlg=$('#player'),box=dlg.querySelector('.screen'),previews=[...document.querySelectorAll('.tile video')],onScreen=new Set(),full=new Map();
 let now=null;
+const tap=box.querySelector('.tap'),bar=box.querySelector('.bar');
+const paused=p=>{box.classList.toggle('paused',p);if(p)box.classList.remove('wait');tap.setAttribute('aria-label',p?'Play':'Pause')};
 const start=m=>calm||dlg.open||m.play().catch(()=>{});
 const load=f=>{
   let v=full.get(f);if(v)return v;
-  v=el('video');Object.assign(v,{controls:true,playsInline:true,preload:'metadata',src:f+'.mp4'});v.setAttribute('playsinline','');
-  v.onplaying=v.onerror=()=>v===now&&box.classList.add('ready');
-  full.set(f,v);box.append(v);return v};
-const drop=f=>{const v=full.get(f);if(!v||v===now)return;full.delete(f);v.onerror=null;v.removeAttribute('src');v.load();v.remove()};
+  v=el('video');Object.assign(v,{playsInline:true,preload:'metadata',src:f+'.mp4'});v.setAttribute('playsinline','');
+  const on=(e,fn)=>v.addEventListener(e,()=>v===now&&fn(box.classList));
+  on('playing',c=>{c.add('ready');c.remove('wait','paused')});on('waiting',c=>c.add('wait'));on('seeked',c=>v.paused&&c.remove('wait'));
+  on('play',()=>paused(false));on('pause',()=>paused(true));on('error',c=>{c.remove('wait','paused');c.add('fail')});
+  full.set(f,v);box.prepend(v);return v};
+const drop=f=>{const v=full.get(f);if(!v||v===now)return;full.delete(f);v.removeAttribute('src');v.load();v.remove()};
 const early=m=>{if(onScreen.has(m)&&!dlg.open&&!navigator.connection?.saveData)load(m.dataset.f)};
 function openVideo(f){
   box.style.setProperty('--cover',`url(${f}.jpg)`);
-  now=load(f);now.classList.add('on');dlg.showModal();
+  now=load(f);now.classList.add('on');box.classList.add('wait');if(now.error)now.load();dlg.showModal();dlg.focus();
   previews.forEach(m=>m.pause());[...full.keys()].forEach(drop);
-  now.play().catch(e=>e.name==='AbortError'||box.classList.add('ready'))}
-dlg.querySelector('button').onclick=()=>dlg.close();
+  go();requestAnimationFrame(track)}
+/* if the browser refuses to start it, show the play button */
+const go=()=>now.play().catch(e=>{if(now&&e.name==='NotAllowedError'){box.classList.add('ready');paused(true)}});
+
+/* own controls: Safari's darken the picture whenever a video starts. Tap to pause or play, drag the bar to skip */
+const flip=()=>now.paused?go():now.pause();
+const track=()=>{if(!now)return;const d=now.duration||0,t=now.currentTime;
+  bar.style.setProperty('--p',d?t/d:0);
+  if(bar.ariaValueNow!=Math.round(t)){bar.setAttribute('aria-valuenow',Math.round(t));bar.setAttribute('aria-valuemax',Math.round(d))}
+  requestAnimationFrame(track)};
+const skip=t=>{if(now.duration)now.currentTime=Math.max(0,Math.min(now.duration-.05,t))};
+const drag=e=>{const b=bar.getBoundingClientRect();skip((e.clientX-b.left-14)/(b.width-28)*now.duration)};
+tap.onclick=flip;
+bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);drag(e)};
+bar.onpointermove=e=>bar.hasPointerCapture(e.pointerId)&&drag(e);
+dlg.onkeydown=e=>{
+  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();flip()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();skip(now.currentTime+(e.key==='ArrowLeft'?-5:5))}};
+dlg.querySelector('.btn').onclick=()=>dlg.close();
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
 dlg.onclose=()=>{
-  const v=now;now=null;v.pause();v.currentTime=0;v.classList.remove('on');box.classList.remove('ready');
+  const v=now;now=null;v.pause();v.currentTime=0;v.classList.remove('on');box.classList.remove('ready','wait','paused','fail');
   if(![...onScreen].some(m=>full.get(m.dataset.f)===v))[...full.keys()].forEach(drop);
   onScreen.forEach(m=>{start(m);early(m)})};
 
