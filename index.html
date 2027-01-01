@@ -97,13 +97,16 @@ h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top
 /* video player */
 dialog{outline:none;color:#fff;border:0;padding:0;margin:auto;background:none;max-width:none;max-height:none}
 dialog::backdrop{background:rgb(0 0 0/.9)}
-/* opens at full size with the tile's own video, already moving. The cover shows underneath if it has not loaded yet */
+/* while closed, the player stays laid out behind the page, invisible, with its videos parked on their first frame.
+   Showing one is then only a change of opacity */
+#player:not([open]){display:block;position:fixed;inset:0;opacity:.001;z-index:-1;pointer-events:none}
+#player:not([open]) :is(button,.ctl,.ctl *){visibility:hidden}
+/* the video's first frame shows underneath if it has not loaded yet */
 .screen{position:relative;margin:0 auto;overflow:hidden;height:min(100svh - 108px,177.7vw);aspect-ratio:9/16;border-radius:14px;background:#2a251f var(--cover) center/cover}
 .screen::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:3px solid rgb(255 255 255/.3);border-top-color:#fff;opacity:0;display:none;pointer-events:none}
 .screen.wait::after{display:block;animation:spin .8s linear infinite,show .2s .6s forwards}
-.screen video{display:none;position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.screen video.on{display:block}
-.screen.ready video{opacity:1}
+.screen video{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.screen.ready video.on{opacity:1}
 .tap{position:absolute;inset:0;width:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .keys .tap:focus-visible{outline-offset:-6px;border-radius:14px}
 .tap svg{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px;fill:#fff;filter:drop-shadow(0 2px 10px rgb(0 0 0/.45));opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s var(--ease)}
@@ -217,8 +220,9 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
 
 <script>
 /* ---- YOUR VIDEOS ----
-   Each one has two files in the videos folder: name.mp4 and name.jpg (cover picture).
-   from: the second where the tile starts playing, if not the beginning.
+   Each one has three files in the videos folder: name.mp4 (with sound, plays from the start on tap),
+   name-preview.mp4 (short and silent, plays in the grid) and name.jpg (cover picture).
+   first: true means the video opens on a different picture than its cover, saved as name-first.jpg.
    word is the big label (Tech, SaaS, Lifestyle...); longer words shrink to fit.
    size: "big" is full width and tall on phones, "wide" is full width and square, "double" spans two columns on a
    computer (each computer row holds four columns). They can be combined. at: which part of the video a wide tile shows (0% top, 100% bottom); atWide: the same for a
@@ -227,14 +231,14 @@ const GROUPS=[
   {title:"With a product",videos:[
     {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big double",atWide:"62%"},
     {file:"study-habits", word:"Tech",     tag:"Study app"},
-    {file:"product-shots",word:"SaaS",     tag:"AI photo app"},
+    {file:"product-shots",word:"SaaS",     tag:"AI photo app",first:true},
     {file:"skincare",     word:"Health",   tag:"Skincare product",size:"double",atWide:"60%"},
-    {file:"coffee",       word:"Food",     tag:"Seasonal drink",size:"double",atWide:"57%"},
+    {file:"coffee",       word:"Food",     tag:"Seasonal drink",first:true,size:"double",atWide:"57%"},
   ]},
   {title:"Just me",videos:[
-    {file:"study-fast",   word:"Education",tag:"Study tips",from:3.75,size:"wide double",at:"26%",atWide:"32%"},
-    {file:"new-york",     word:"Travel",   tag:"New York",from:10.25,size:"double"},
-    {file:"food-trip",    word:"Food",     tag:"Los Angeles",from:4.2,size:"double"},
+    {file:"study-fast",   word:"Education",tag:"Study tips",first:true,size:"wide double",at:"26%",atWide:"32%"},
+    {file:"new-york",     word:"Travel",   tag:"New York",first:true,size:"double"},
+    {file:"food-trip",    word:"Food",     tag:"Los Angeles",first:true,size:"double"},
     {file:"make-friends", word:"Lifestyle",tag:"Campus life"},
     {file:"start-content",word:"Creator",  tag:"Content tips"},
   ]},
@@ -258,40 +262,55 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.t
 const tile=(v,i)=>{
   const t=el('button','tile r '+(v.size||'')),m=el('video'),p=el('img'),f='videos/'+v.file,wide=/wide/.test(v.size);
   t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
-  Object.assign(m,{src:f+'.mp4',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
-  m.from=v.from||0;t.video=m;wire(m);m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)t.style.setProperty('--at',v.at);if(v.atWide)t.style.setProperty('--at-wide',v.atWide);
+  Object.assign(m,{src:f+'-preview.mp4',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
+  t.video=m;t.dataset.f=f;t.dataset.c=f+(v.first?'-first':'')+'.jpg';m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)t.style.setProperty('--at',v.at);if(v.atWide)t.style.setProperty('--at-wide',v.atWide);
   Object.assign(p,{src:f+'.jpg',alt:'',draggable:false});if(BLUR[v.file])t.style.backgroundImage=`url(data:image/webp;base64,${BLUR[v.file]})`;
   const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(/big/.test(v.size)?34:31,150/v.word.length)+'cqw';
   t.append(p,m,el('span','tag mono',v.tag),w);
   t.onclick=()=>openVideo(t);
+  t.onpointerdown=()=>load(t).preload='auto';
   return t;
 };
 GROUPS.forEach(g=>{const d=el('div','grid');d.append(...g.videos.map(tile));$('#videos').append(el('h3','r',g.title),d)});
 
-/* player: a tap moves the tile's own video in here, still playing, and turns its sound on. Nothing is started, loaded or
-   rewound, because in Safari each of those takes about half a second. Closing puts it back in its tile. */
+/* player: videos start from the beginning with sound. The full video of each tile on or near the screen is parked in the player ahead
+   of time: loaded, played silently for an instant and paused, one after another once the tiles are moving. A tap then
+   only presses play. Loading, moving or removing videos during a tap is what made Safari slow, so none of that happens then. */
 const dlg=$('#player'),box=dlg.querySelector('.screen'),tiles=[...document.querySelectorAll('.tile')],onScreen=new Set();
-let now=null,from=null,quiet=false;
+const saver=navigator.connection?.saveData,firsts={};
+let now=null,quiet=false;const parking=new Set(),nearby=new Set();
 const tap=box.querySelector('.tap'),bar=dlg.querySelector('.bar');
 const paused=p=>{box.classList.toggle('paused',p);if(p)box.classList.remove('wait');[tap,$('#pp')].forEach(b=>b.setAttribute('aria-label',p?'Play':'Pause'))};
-const wake=m=>m.hasAttribute('src')||(m.src=m.dataset.f+'.mp4');
-const start=({video:m})=>{if(calm||dlg.open)return;wake(m);if(!m.classList.contains('on')&&m.currentTime<m.from)m.currentTime=m.from;
-  m.play().catch(e=>{if(e.name==='NotAllowedError'&&m!==now)m.currentTime=0})};
-function wire(v){
-  const on=(e,fn)=>v.addEventListener(e,()=>v===now&&fn(box.classList)),moving=()=>{v.classList.add('on');if(v===now)box.classList.add('ready')};
-  v.addEventListener('playing',()=>v.requestVideoFrameCallback?.(moving));v.addEventListener('timeupdate',()=>v.paused||moving());
-  on('playing',c=>c.remove('wait','paused'));on('waiting',c=>c.add('wait'));on('seeked',c=>v.paused&&c.remove('wait'));
+const start=t=>{if(calm||dlg.open)return;const m=t.video;if(!m.hasAttribute('src'))m.src=t.dataset.f+'-preview.mp4';
+  m.play().catch(e=>{if(e.name==='NotAllowedError'){t.still=true;park()}})};
+const load=t=>{
+  let v=t.full;if(v)return v;
+  v=t.full=el('video');Object.assign(v,{playsInline:true,preload:'metadata',tabIndex:-1,src:t.dataset.f+'.mp4'});v.setAttribute('playsinline','');
+  const on=(e,fn)=>v.addEventListener(e,()=>v===now&&fn(box.classList));
+  on('playing',c=>{c.add('ready');c.remove('wait','paused')});on('timeupdate',c=>{if(!v.paused&&v.currentTime>0){c.add('ready');c.remove('wait')}});on('waiting',c=>c.add('wait'));on('seeked',c=>v.paused&&c.remove('wait'));
   on('volumechange',c=>{quiet=v.muted;c.toggle('mute',quiet);$('#mute').setAttribute('aria-label',quiet?'Unmute':'Mute')});
-  on('play',()=>paused(false));on('pause',()=>v.paused&&paused(true));on('error',c=>{c.remove('wait','paused');c.add('fail')})}
+  on('play',()=>paused(false));on('pause',()=>v.paused&&paused(true));on('error',c=>{c.remove('wait','paused');c.add('fail')});
+  box.prepend(v);return v};
+const drop=t=>{const v=t.full;if(!v||v===now)return;t.full=null;t.parked=false;v.removeAttribute('src');v.load();v.remove()};
+const off=t=>{const b=t.getBoundingClientRect();return Math.abs(b.top+b.height/2-innerHeight/2)};
+const park=()=>{
+  if(parking.size>1||dlg.open||saver)return;
+  /* nearest the middle of the screen first, two at a time, once that tile itself is moving */
+  const t=[...nearby].filter(t=>!t.parked).sort((a,b)=>off(a)-off(b))[0];
+  if(!t||!calm&&onScreen.has(t)&&!t.still&&!t.video.classList.contains('on'))return;
+  const v=load(t);parking.add(v);t.parked=v.muted=true;v.preload='auto';
+  const next=()=>{clearTimeout(late);if(parking.delete(v))park()},late=setTimeout(next,4000);
+  v.play().then(()=>v===now||v.pause(),()=>{}).then(next);park()};
 function openVideo(t){
-  const v=now=t.video;from=t;wake(v);
-  /* tapped before it loaded: stop the other downloads so this one gets the whole connection. They resume on closing */
-  if(v.readyState<3)tiles.forEach(({video:m})=>{if(m!==v&&m.hasAttribute('src')){m.classList.remove('on');m.removeAttribute('src');m.load()}});
-  box.style.setProperty('--cover',`url(${t.querySelector('img').src})`);box.classList.toggle('mute',quiet);
-  if(v.classList.contains('on'))box.classList.add('ready');if(v.readyState<3)box.classList.add('wait');
-  v.loop=false;v.muted=quiet;dlg.showModal();box.prepend(v);if(v.error)v.load();go();dlg.focus();requestAnimationFrame(track);
-  /* the rest can wait until the player is up */
-  setTimeout(()=>dlg.open&&tiles.forEach(o=>o.video===now||o.video.pause()),150)}
+  const v=now=load(t),at=v.currentTime;if(v.error)v.load();v.muted=quiet;go();
+  box.style.setProperty('--cover',`url(${t.dataset.c})`);v.classList.add('on');box.classList.toggle('mute',quiet);
+  box.classList.toggle('ready',v.readyState>1);box.classList.toggle('wait',v.readyState<3);
+  dlg.showModal();dlg.focus();requestAnimationFrame(track);
+  /* the rest can wait until the video is moving. If it was tapped before it was parked, stop the other downloads so it
+     gets the whole connection. They resume on closing */
+  setTimeout(()=>{if(now!==v)return;const slow=v.currentTime<=at;
+    tiles.forEach(o=>{const m=o.video;m.pause();if(!slow||o===t)return;if(o.full&&o.full.readyState<4)drop(o);
+      if(!m.classList.contains('on')&&m.preload!=='none'){m.removeAttribute('src');m.load()}})},150)}
 /* if the browser refuses to start it, show the play button */
 const go=()=>now.play().catch(e=>{if(now&&e.name==='NotAllowedError'){box.classList.add('ready');paused(true)}});
 
@@ -325,17 +344,21 @@ dlg.querySelector('.x').onclick=()=>dlg.close();
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
 dlg.onclose=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
-  const v=now;now=null;v.muted=v.loop=true;from.querySelector('img').after(v);box.classList.remove('ready','wait','paused','fail');
-  if(!onScreen.has(from)||calm)v.pause();onScreen.forEach(start)};
+  const v=now;now=null;v.pause();v.currentTime=0;v.classList.remove('on');box.classList.remove('ready','wait','paused','fail');
+  onScreen.forEach(start);park()};
 
 /* fade in and rise as things scroll into view */
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
 document.querySelectorAll('.r,.w').forEach(e=>seen.observe(e));
 
-/* tiles play silently while on screen, and load a little before that. Far from the screen they go back to their start */
-const play=new IntersectionObserver(es=>es.forEach(({target:t,isIntersecting:on})=>{if(on){onScreen.add(t);start(t)}else{onScreen.delete(t);if(t.video!==now)t.video.pause()}}),{threshold:.25});
-const near=new IntersectionObserver(es=>es.forEach(({target:t,isIntersecting:on})=>{const m=t.video;if(m===now)return;
-  if(on){if(m.preload==='none')m.preload='metadata'}else if(m.classList.contains('on')){m.classList.remove('on');m.currentTime=m.from}}),{rootMargin:'60% 0px'});
+/* silent previews play only while on screen, and start loading a little before that. Far from the screen, the still
+   picture takes over again and the parked video is let go */
+tiles.forEach(t=>{const m=t.video,moving=()=>{if(m.classList.contains('on'))return;m.classList.add('on');park()};
+  m.addEventListener('playing',()=>m.requestVideoFrameCallback?.(moving));m.addEventListener('timeupdate',()=>m.paused||moving())});
+const play=new IntersectionObserver(es=>{es.forEach(({target:t,isIntersecting:on})=>{
+  if(on){onScreen.add(t);firsts[t.dataset.c]??=Object.assign(new Image,{src:t.dataset.c});start(t)}else{onScreen.delete(t);t.video.pause()}});park()},{threshold:.25});
+const near=new IntersectionObserver(es=>es.forEach(({target:t,isIntersecting:on})=>{
+  if(on){nearby.add(t);if(!calm)t.video.preload='auto'}else{nearby.delete(t);t.video.classList.remove('on');drop(t)}}),{rootMargin:'60% 0px'});
 tiles.forEach(t=>{play.observe(t);near.observe(t)});
 
 /* page goes dark while the videos are on screen */
