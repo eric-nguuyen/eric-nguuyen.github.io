@@ -64,7 +64,7 @@ h2{font-size:clamp(46px,14vw,56px);margin-left:-.03em}
 h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top:44px}
 .grid+h3{margin-top:64px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f 50% var(--at,50%)/cover;color:#fff}
+.tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f 50% var(--at,50%)/cover;color:#fff;touch-action:manipulation}
 .tile.big{grid-column:1/-1;aspect-ratio:4/5}
 .tile.wide{grid-column:1/-1;aspect-ratio:1}
 .tile img,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--at,50%)}
@@ -97,12 +97,11 @@ h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top
 /* video player */
 dialog{outline:none;color:#fff;border:0;padding:0;margin:auto;background:none;max-width:none;max-height:none}
 dialog::backdrop{background:rgb(0 0 0/.9)}
-/* opens at full size straight away on a blurred cover; the video fades in over it as soon as it plays */
-.screen{position:relative;margin:0 auto;overflow:hidden;height:min(100svh - 108px,177.7vw);aspect-ratio:9/16;border-radius:14px;background:#2a251f}
-.screen::before{content:"";position:absolute;inset:-24px;background:var(--cover) center/cover;filter:blur(16px)}
+/* opens at full size on the video's own first frame, and the moving video takes over from that exact picture */
+.screen{position:relative;margin:0 auto;overflow:hidden;height:min(100svh - 108px,177.7vw);aspect-ratio:9/16;border-radius:14px;background:#2a251f var(--cover) center/cover}
 .screen::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:3px solid rgb(255 255 255/.3);border-top-color:#fff;opacity:0;display:none;pointer-events:none}
-.screen.wait::after{display:block;animation:spin .8s linear infinite,show .2s .35s forwards}
-.screen video{display:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}
+.screen.wait::after{display:block;animation:spin .8s linear infinite,show .2s .6s forwards}
+.screen video{display:none;position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .screen video.on{display:block}
 .screen.ready video{opacity:1}
 .tap{position:absolute;inset:0;width:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -133,10 +132,11 @@ dialog::backdrop{background:rgb(0 0 0/.9)}
 body:has(dialog[open]) .float{opacity:0;transition:none}
 .oops{position:absolute;inset:auto 24px 50%;text-align:center;font-weight:600;color:#fff;display:none;pointer-events:none}
 .fail .oops{display:block}.fail .tap{display:none}
-dialog[open]{animation:open .28s var(--ease)}
+/* videos on screen wait here, paused on their first frame, so a tap only has to press play */
+.pool{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
+.pool video{width:2px;height:2px}
 @keyframes spin{to{transform:rotate(1turn)}}
 @keyframes show{to{opacity:1}}
-@keyframes open{from{opacity:0;transform:scale(.94)}}
 
 /* motion: fade in and rise 40px */
 .js .r{opacity:0;transform:translateY(40px);transition:opacity .84s var(--ease),transform .84s var(--ease);transition-delay:var(--d,0s)}
@@ -166,7 +166,6 @@ dialog[open]{animation:open .28s var(--ease)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,.js .r,.js .w span{transition:none!important}
-  dialog[open]{animation:none}
   .js .r,.js .w span{opacity:1;transform:none}
 }
 </style>
@@ -208,6 +207,7 @@ dialog[open]{animation:open .28s var(--ease)}
 </section>
 
 <div class="float" id="float"><a class="btn go" href="#contact">Work with me</a></div>
+<div class="pool" aria-hidden="true"></div>
 <dialog id="player" aria-label="Video" tabindex="-1"><div class="deck"><div class="screen"><button class="tap" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.9.9 0 0 0 1.4.75l9.6-6.4a.9.9 0 0 0 0-1.5L9.4 4.85A.9.9 0 0 0 8 5.6z"/></svg></button><p class="oops">This video didn’t load. Close it and try again.</p><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
   <div class="ctl"><div class="bar" role="slider" tabindex="0" aria-label="Video position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div><div class="row">
     <button type="button" id="pp" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play solid" d="M7.5 5v14l11-7z"/><path class="i-pause solid" d="M7.5 5.5h2v13h-2zM14.5 5.5h2v13h-2z"/></svg></button>
@@ -226,18 +226,19 @@ dialog[open]{animation:open .28s var(--ease)}
    size: "big" is full width and tall on phones, "wide" is full width and square, "double" spans two columns on a
    computer (each computer row holds four columns). They can be combined. at: which part of the video a wide tile shows (0% top, 100% bottom); atWide: the same for a
    double tile on a computer. */
+/* first: true means the video opens on a different picture than its cover, saved as name-first.jpg */
 const GROUPS=[
   {title:"With a product",videos:[
     {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big double",atWide:"62%"},
     {file:"study-habits", word:"Tech",     tag:"Study app"},
-    {file:"product-shots",word:"SaaS",     tag:"AI photo app"},
+    {file:"product-shots",word:"SaaS",     tag:"AI photo app",first:true},
     {file:"skincare",     word:"Health",   tag:"Skincare product",size:"double",atWide:"60%"},
-    {file:"coffee",       word:"Food",     tag:"Seasonal drink",size:"double",atWide:"57%"},
+    {file:"coffee",       word:"Food",     tag:"Seasonal drink",first:true,size:"double",atWide:"57%"},
   ]},
   {title:"Just me",videos:[
-    {file:"study-fast",   word:"Education",tag:"Study tips",size:"wide double",at:"26%",atWide:"32%"},
-    {file:"new-york",     word:"Travel",   tag:"New York",size:"double"},
-    {file:"food-trip",    word:"Food",     tag:"Los Angeles",size:"double"},
+    {file:"study-fast",   word:"Education",tag:"Study tips",first:true,size:"wide double",at:"26%",atWide:"32%"},
+    {file:"new-york",     word:"Travel",   tag:"New York",first:true,size:"double"},
+    {file:"food-trip",    word:"Food",     tag:"Los Angeles",first:true,size:"double"},
     {file:"make-friends", word:"Lifestyle",tag:"Campus life"},
     {file:"start-content",word:"Creator",  tag:"Content tips"},
   ]},
@@ -262,39 +263,51 @@ const tile=(v,i)=>{
   const t=el('button','tile r '+(v.size||'')),m=el('video'),p=el('img'),f='videos/'+v.file,wide=/wide/.test(v.size);
   t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
   Object.assign(m,{src:f+'-preview.mp4',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
-  m.dataset.f=f;m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)t.style.setProperty('--at',v.at);if(v.atWide)t.style.setProperty('--at-wide',v.atWide);
+  m.dataset.f=f;m.dataset.c=f+(v.first?'-first':'')+'.jpg';m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)t.style.setProperty('--at',v.at);if(v.atWide)t.style.setProperty('--at-wide',v.atWide);
   Object.assign(p,{src:f+'.jpg',alt:'',draggable:false});if(BLUR[v.file])t.style.backgroundImage=`url(data:image/webp;base64,${BLUR[v.file]})`;
   const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(/big/.test(v.size)?34:31,150/v.word.length)+'cqw';
   t.append(p,m,el('span','tag mono',v.tag),w);
-  t.onclick=()=>openVideo(f);
+  t.onclick=()=>openVideo(f,m.dataset.c);
+  t.onpointerdown=()=>load(f).preload='auto';
   return t;
 };
 GROUPS.forEach(g=>{const d=el('div','grid');d.append(...g.videos.map(tile));$('#videos').append(el('h3','r',g.title),d)});
 
-/* player: opens with sound. The first part of the full video behind each tile on screen is fetched early, so a tap
-   can play it right away. It is let go again when the tile scrolls off. */
+/* player: opens with sound. The full video behind each tile on screen is cued up early: loaded, played silently for an
+   instant and paused, one after another once the previews are running. It is let go again when the tile scrolls off. */
 const dlg=$('#player'),box=dlg.querySelector('.screen'),previews=[...document.querySelectorAll('.tile video')],onScreen=new Set(),full=new Map();
-let now=null,quiet=false;
+let now=null,quiet=false,cueing=null;const pool=$('.pool'),firsts={};
 const tap=box.querySelector('.tap'),bar=dlg.querySelector('.bar');
 const paused=p=>{box.classList.toggle('paused',p);if(p)box.classList.remove('wait');[tap,$('#pp')].forEach(b=>b.setAttribute('aria-label',p?'Play':'Pause'))};
-const shown=m=>{if(m.classList.contains('on'))return;const ok=()=>m.classList.add('on');
+const shown=m=>{if(m.classList.contains('on'))return;const ok=()=>{m.classList.add('on');cue()};
   m.requestVideoFrameCallback?.(ok);m.addEventListener('timeupdate',ok,{once:true})};
-const start=m=>calm||dlg.open||(shown(m),m.play().catch(()=>{}));
+const start=m=>{if(calm||dlg.open)return;if(!m.hasAttribute('src'))m.src=m.dataset.f+'-preview.mp4';shown(m);m.play().catch(()=>{})};
 const load=f=>{
   let v=full.get(f);if(v)return v;
   v=el('video');Object.assign(v,{playsInline:true,preload:'metadata',src:f+'.mp4'});v.setAttribute('playsinline','');
   const on=(e,fn)=>v.addEventListener(e,()=>v===now&&fn(box.classList));
-  on('playing',c=>{c.add('ready');c.remove('wait','paused')});on('waiting',c=>c.add('wait'));on('seeked',c=>v.paused&&c.remove('wait'));
+  on('playing',c=>{c.add('ready');c.remove('wait','paused')});on('timeupdate',c=>c.add('ready'));on('waiting',c=>c.add('wait'));on('seeked',c=>v.paused&&c.remove('wait'));
   on('volumechange',c=>{quiet=v.muted;c.toggle('mute',quiet);$('#mute').setAttribute('aria-label',quiet?'Unmute':'Mute')});
-  on('play',()=>paused(false));on('pause',()=>paused(true));on('error',c=>{c.remove('wait','paused');c.add('fail')});
-  full.set(f,v);box.prepend(v);return v};
+  on('play',()=>paused(false));on('pause',()=>v.paused&&paused(true));on('error',c=>{c.remove('wait','paused');c.add('fail')});
+  full.set(f,v);pool.append(v);return v};
 const drop=f=>{const v=full.get(f);if(!v||v===now)return;full.delete(f);v.removeAttribute('src');v.load();v.remove()};
-const early=m=>{if(onScreen.has(m)&&!dlg.open&&!navigator.connection?.saveData)load(m.dataset.f)};
-function openVideo(f){
-  box.style.setProperty('--cover',`url(${f}.jpg)`);
-  now=load(f);now.muted=quiet;now.classList.add('on');box.classList.add('wait');if(now.error)now.load();dlg.showModal();dlg.focus();
-  previews.forEach(m=>m.pause());[...full.keys()].forEach(drop);
-  go();requestAnimationFrame(track)}
+const saver=navigator.connection?.saveData;
+const early=m=>{if(!onScreen.has(m)||dlg.open||saver)return;const c=m.dataset.c;firsts[c]??=Object.assign(new Image,{src:c});load(m.dataset.f);cue()};
+const cue=()=>{
+  const up=[...onScreen];if(cueing||dlg.open||saver||!calm&&up.some(m=>!m.classList.contains('on')))return;
+  const v=up.map(m=>full.get(m.dataset.f)).find(v=>v&&!v.cued);if(!v)return;
+  cueing=v;v.cued=v.muted=true;v.preload='auto';
+  const next=()=>{clearTimeout(late);if(cueing===v){cueing=null;cue()}},late=setTimeout(next,5000);
+  v.play().then(()=>v===now||v.pause(),()=>{}).then(next)};
+function openVideo(f,cover){
+  box.style.setProperty('--cover',`url(${cover})`);
+  const v=now=load(f);box.prepend(v);v.muted=quiet;box.classList.toggle('mute',quiet);v.classList.add('on');if(v.error)v.load();
+  /* tapped before it was cued up: stop the other downloads so this one gets the whole connection */
+  if(v.readyState<3){box.classList.add('wait');[...full.keys()].forEach(drop);previews.forEach(m=>{if(!m.classList.contains('on')){m.removeAttribute('src');m.load()}})}
+  v.requestVideoFrameCallback?.(()=>v===now&&box.classList.add('ready'));
+  go();dlg.showModal();dlg.focus();requestAnimationFrame(track);
+  /* the rest can wait until the video is moving */
+  setTimeout(()=>{if(dlg.open){previews.forEach(m=>m.pause());[...full.keys()].forEach(drop)}},150)}
 /* if the browser refuses to start it, show the play button */
 const go=()=>now.play().catch(e=>{if(now&&e.name==='NotAllowedError'){box.classList.add('ready');paused(true)}});
 
@@ -327,9 +340,9 @@ dlg.querySelector('.x').onclick=()=>dlg.close();
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
 dlg.onclose=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
-  const v=now;now=null;v.pause();v.currentTime=0;v.classList.remove('on');box.classList.remove('ready','wait','paused','fail');
+  const v=now;now=null;v.pause();v.currentTime=0;v.classList.remove('on');pool.append(v);box.classList.remove('ready','wait','paused','fail');
   if(![...onScreen].some(m=>full.get(m.dataset.f)===v))[...full.keys()].forEach(drop);
-  onScreen.forEach(m=>{start(m);early(m)})};
+  onScreen.forEach(m=>{start(m);early(m)});cue()};
 
 /* fade in and rise as things scroll into view */
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
