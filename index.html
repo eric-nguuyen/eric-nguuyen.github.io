@@ -55,7 +55,10 @@ header{min-height:66svh}
 .name{position:relative;isolation:isolate;font-size:min(25.2vw,210px);margin-top:2.57em}
 h1{font-size:1em;margin-left:-.04em;padding-bottom:.12em}
 .me{position:absolute;z-index:-1;right:-.957em;top:-2.54em;width:3.826em;height:auto;pointer-events:none}
-body.dark .me.r{opacity:0}
+body.dark :is(.me.r,.print){opacity:0}
+/* the portrait develops on a canvas, which then stays in place of the picture. Without one, the picture just fades in */
+.print{position:absolute;z-index:-1;pointer-events:none;transition:opacity .84s var(--ease)}
+.inked .me.r{opacity:0;transition:none}
 /* the shoulder runs off the edge of the page */
 main{overflow-x:clip}
 /* short phones: a smaller name, so the button still fits on the first screen */
@@ -172,8 +175,11 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
 
 /* motion: fade in and rise 40px */
 .js .r{opacity:0;transform:translateY(40px);transition:opacity .84s var(--ease),transform .84s var(--ease);transition-delay:var(--d,0s)}
-.js .w span{opacity:0;transform:perspective(700px) translateY(.42em) rotateX(-22deg);transform-origin:50% 100%;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*90ms)}
+.js .w span{opacity:0;transform:translateY(.42em);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*90ms)}
 .js .r.in,.js .w.in span{opacity:1;transform:none}
+/* the top keeps its own layers, so nothing is redrawn, and jumps, as it lands */
+.js header :is(.r,.w span){will-change:transform,opacity}
+.js header :is(.r.in,.w.in span){transform:translateY(0)}
 /* the moving preview fades in over the still picture once it really has a frame to show */
 .tile img{transition:transform .6s var(--ease)}
 .tile video{opacity:0;transition:transform .6s var(--ease),opacity .3s}
@@ -211,7 +217,7 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
   .double :is(img,video){object-position:50% var(--at-wide,var(--at,50%))}
 }
 /* wide screens: the portrait ends before the edge of the window, so its shoulder fades out */
-@media (min-width:1390px){.me{-webkit-mask:linear-gradient(to left,transparent 2%,#000 22%);mask:linear-gradient(to left,transparent 2%,#000 22%)}}
+@media (min-width:1390px){.me,.print{-webkit-mask:linear-gradient(to left,transparent 2%,#000 22%);mask:linear-gradient(to left,transparent 2%,#000 22%)}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,.js .r,.js .w span{transition:none!important}
@@ -414,9 +420,50 @@ dlg.onclose=()=>{
 
 /* fade in and rise as things scroll into view */
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
-/* the top shows itself on opening, without waiting for a scroll. The portrait waits until it has loaded */
-const show=e=>e.closest('header')?requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('in'))):seen.observe(e);
-document.querySelectorAll('.r,.w').forEach(e=>e.complete===false?e.onload=()=>show(e):show(e));
+document.querySelectorAll('.r,.w').forEach(e=>e.closest('header')||seen.observe(e));
+
+/* the portrait develops like a photo print: its dots grow in place, the darkest parts first. Every frame is drawn from the finished picture
+   itself, on whole pixels, so there is no swap or shift when it ends. Returns null where that isn't possible */
+const portrait=img=>{
+  const c=el('canvas'),gl=c.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});if(!gl)return null;
+  const P=gl.createProgram(),sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,'#version 300 es\nprecision highp float;'+src);gl.compileShader(s);gl.attachShader(P,s)};
+  sh(gl.VERTEX_SHADER,'out vec2 p;void main(){p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0,1);}');
+  sh(gl.FRAGMENT_SHADER,`in vec2 p;uniform sampler2D pic;uniform float T,gap,tall;out vec4 o;
+void main(){
+  float ink=0.,n=0.;                                                    // how dark it is around here, 0 to 1
+  for(int i=0;i<25;i++){vec2 k=vec2(i%5-2,i/5-2);float w=exp(-.245*dot(k,k));ink+=w*textureLod(pic,p+k*.7*gap/vec2(1,tall),1.).a;n+=w;}
+  ink=min(1.,ink/n/max(smoothstep(0.,1.,(.985-p.y)/.25),.04));          // the picture fades out at the bottom; that isn't a light tone
+  float size=ink<.785?sqrt(ink/3.1416):.5+(ink-.785)*.96;               // as the size of a printed dot
+  float e=clamp((T-.38*(1.-min(1.,size/.66)))/.52,0.,1.);e=e*e*e*(e*(6.*e-15.)+10.);
+  vec2 g=6.2832*.7071/gap*vec2(p.x+p.y*tall,p.x-p.y*tall);              // the grid the dots were printed on
+  float far=.5-(cos(g.x)+cos(g.y))/4.,reach=mix(ink*e,1.2,smoothstep(.7,1.,e));
+  o=textureLod(pic,p,0.)*clamp((reach-far)*7.+.5,0.,1.)*smoothstep(0.,.15,e);}`);
+  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))return null;gl.useProgram(P);
+  const at=n=>gl.getUniformLocation(P,n),box=img.closest('.name'),END=.99;let T=0,src='';   // .99s is when the name lands
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  for(const[k,v]of[['MIN_FILTER','LINEAR_MIPMAP_LINEAR'],['MAG_FILTER','LINEAR'],['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE']])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl[v]);
+  const paint=()=>{gl.uniform1f(at('T'),T);gl.drawArrays(gl.TRIANGLES,0,3)};
+  const fit=()=>{
+    const d=Math.min(devicePixelRatio||1,3),b=box.getBoundingClientRect(),m=getComputedStyle(img),f=parseFloat,W=img.naturalWidth,top=b.top+scrollY;
+    let w=Math.round(f(m.width)*d);if(Math.abs(w-W)<3)w=W;                 // print it at its exact size when it's this close
+    const h=Math.round(w*img.naturalHeight/W),x=b.right-f(m.right)-f(m.width),y=top+f(m.top);
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+    Object.assign(c.style,{left:Math.round(x*d)/d-b.left+'px',top:Math.round(y*d)/d-top+'px',width:w/d+'px',height:h/d+'px'});paint()};
+  const load=()=>{if(src===img.currentSrc)return;src=img.currentSrc;
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1f(at('gap'),({752:11,1000:11.4}[img.naturalWidth]||8.38)/1720);gl.uniform1f(at('tall'),img.naturalHeight/img.naturalWidth)};
+  const plain=()=>{box.classList.remove('inked');c.remove();img.classList.add('in')};
+  try{load();c.className='print';c.setAttribute('aria-hidden','true');box.append(c);box.classList.add('inked');fit()}catch{box.classList.remove('inked');c.remove();return null}
+  c.addEventListener('webglcontextlost',plain);
+  addEventListener('resize',fit);img.addEventListener('load',()=>{load();fit()});
+  return()=>{let t0;const step=()=>{const t=performance.now()/1000;t0??=t;T=Math.min(t-t0,END);paint();T<END&&requestAnimationFrame(step)};requestAnimationFrame(step)}};
+
+/* the top shows itself on opening, without waiting for a scroll. The name and the portrait start together, so the name
+   waits for the picture and the font, but not for long */
+const me=$('.me'),soon=f=>requestAnimationFrame(()=>requestAnimationFrame(f)),top0=document.querySelectorAll('header :is(.r,.w):not(.me)');
+const develop=me.decode().then(()=>calm?null:portrait(me)).catch(()=>null);
+const inkIn=()=>develop.then(go=>go?go():me.classList.add('in'));
+Promise.race([Promise.all([develop,document.fonts.load('900 1em Geist')]),new Promise(f=>setTimeout(f,900))]).catch(()=>{})
+  .then(()=>soon(()=>{top0.forEach(e=>e.classList.add('in'));inkIn()}));
 
 /* silent previews play only while on screen, and start loading a little before that. Far from the screen, the still
    picture takes over again and the parked video is let go */
