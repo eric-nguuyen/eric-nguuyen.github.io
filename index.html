@@ -75,6 +75,13 @@ h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top
 .type{display:block;margin:7px 8px 6px 6px;font-size:clamp(9.5px,(100cqw - 27px)/var(--n)/.57,11px);line-height:1.25;letter-spacing:-.03em;text-wrap:balance}
 :is(.big,.wide) .type{margin:9px 8px 5px 4px;font-size:13px}
 
+/* what I offer: one open column on phones, so each line gets the full width. A grid on computers */
+.offer{list-style:none;padding:0;margin-top:30px;display:grid;gap:26px}
+.offer h3{margin:0;font-size:24px}
+.offer p{margin-top:5px;font-size:15px;line-height:1.45;opacity:.72;text-wrap:balance}
+#offer .hint{margin-top:28px}
+.keep{white-space:nowrap}
+
 /* links */
 .links{list-style:none;padding:0;margin-top:34px;border-top:1px solid var(--line)}
 .links li{border-bottom:1px solid var(--line)}
@@ -158,6 +165,13 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
   .end h2{font-size:min(13.5vw,200px)}
   h3{font-size:clamp(30px,3.2vw,44px);margin-top:60px}
   .grid+h3{margin-top:96px}
+  .offer{grid-template-columns:1fr 1fr;gap:0;margin-top:34px;border-top:1px solid var(--line)}
+  .offer li{padding:34px 0 40px;border-bottom:1px solid var(--line)}
+  .offer li:nth-child(odd){padding-right:36px;border-right:1px solid var(--line)}
+  .offer li:nth-child(even){padding-left:36px}
+  .offer h3{font-size:clamp(30px,3.6vw,50px)}
+  .offer p{margin-top:12px;font-size:19px;max-width:24em}
+  #offer .hint{margin-top:16px}
   .type{font-size:13px}
   :is(.big,.wide,.double) .type{font-size:15px}
   .grid{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
@@ -189,6 +203,17 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
     <h2 class="w"><span>My</span> <span style="--i:1">videos</span></h2>
     <p class="hint mono r">Tap one to play it with sound.</p>
     <div id="videos"></div>
+  </section>
+
+  <section id="offer" class="wrap">
+    <h2 class="w"><span>What</span> <span style="--i:1">I</span> <span style="--i:2">offer</span></h2>
+    <ul class="offer">
+      <li class="r"><h3>UGC videos</h3><p>App demos, testimonials, talking heads, voiceovers, <span class="keep">b-roll</span> vlogs and trends.</p></li>
+      <li class="r" style="--d:.08s"><h3>UGC photos</h3><p>Flat lays, product close-ups and lifestyle shots for ads and organic posts.</p></li>
+      <li class="r"><h3>Filming + editing</h3><p>Complete production, from concept to <span class="keep">post-ready</span> video.</p></li>
+      <li class="r" style="--d:.08s"><h3>Strategy</h3><p>Hooks, scripts and ideas that fit your brand.</p></li>
+    </ul>
+    <p class="hint mono r">Usage rights agreed per project.</p>
   </section>
 
   <section id="links" class="wrap">
