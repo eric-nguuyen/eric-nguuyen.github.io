@@ -64,10 +64,10 @@ h2{font-size:clamp(46px,14vw,56px);margin-left:-.03em}
 h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top:44px}
 .grid+h3{margin-top:64px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f;color:#fff}
+.tile{container-type:inline-size;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:9/16;display:block;width:100%;text-align:left;background:#2a251f 50% var(--at,50%)/cover;color:#fff}
 .tile.big{grid-column:1/-1;aspect-ratio:4/5}
 .tile.wide{grid-column:1/-1;aspect-ratio:1}
-.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--at,50%)}
+.tile img,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--at,50%)}
 .hint{margin-top:16px;opacity:.7}
 .tag{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--cream);font-size:12px}
 .tile:not(.big,.wide) .tag{left:8px;top:8px;padding:4px 7px;font-size:11px}
@@ -142,8 +142,11 @@ dialog[open]{animation:open .28s var(--ease)}
 .js .r{opacity:0;transform:translateY(40px);transition:opacity .84s var(--ease),transform .84s var(--ease);transition-delay:var(--d,0s)}
 .js .w span{opacity:0;transform:perspective(700px) translateY(.42em) rotateX(-22deg);transform-origin:50% 100%;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*90ms)}
 .js .r.in,.js .w.in span{opacity:1;transform:none}
-.tile video{transition:transform .6s var(--ease)}
-@media (hover:hover){.row button:hover{opacity:.65}.tile:hover video{transform:scale(1.03)}.links a:hover{padding-inline:14px}.btn:hover{transform:translateY(-2px)}}
+/* the moving preview fades in over the still picture once it really has a frame to show */
+.tile img{transition:transform .6s var(--ease)}
+.tile video{opacity:0;transition:transform .6s var(--ease),opacity .3s}
+.tile video.on{opacity:1}
+@media (hover:hover){.row button:hover{opacity:.65}.tile:hover :is(img,video){transform:scale(1.03)}.links a:hover{padding-inline:14px}.btn:hover{transform:translateY(-2px)}}
 @media (min-width:760px){
   :root{--pad:36px}
   h1{font-size:min(17.2vw,250px);margin-top:20svh;white-space:nowrap}
@@ -157,7 +160,8 @@ dialog[open]{animation:open .28s var(--ease)}
   #videos{container-type:inline-size}
   .tile,.tile.big,.tile.wide{grid-column:auto;aspect-ratio:auto;height:calc((100cqw - 42px)/4*16/9)}
   .tile.double{grid-column:span 2}
-  .double video{object-position:50% var(--at-wide,var(--at,50%))}
+.double{background-position:50% var(--at-wide,var(--at,50%))}
+  .double :is(img,video){object-position:50% var(--at-wide,var(--at,50%))}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -228,7 +232,7 @@ const GROUPS=[
     {file:"study-habits", word:"Tech",     tag:"Study app"},
     {file:"product-shots",word:"SaaS",     tag:"AI photo app"},
     {file:"skincare",     word:"Health",   tag:"Skincare product",size:"double",atWide:"60%"},
-    {file:"coffee",       word:"Food",     tag:"Seasonal drink",size:"double",atWide:"74%"},
+    {file:"coffee",       word:"Food",     tag:"Seasonal drink",size:"double",atWide:"57%"},
   ]},
   {title:"Just me",videos:[
     {file:"study-fast",   word:"Education",tag:"Study tips",size:"wide double",at:"26%",atWide:"32%"},
@@ -238,16 +242,30 @@ const GROUPS=[
     {file:"start-content",word:"Creator",  tag:"Content tips"},
   ]},
 ];
+/* tiny blurred covers, so a tile is never empty while its picture loads. Optional: a video without one still works */
+const BLUR={
+  "best-summer":"UklGRsAAAABXRUJQVlA4ILQAAABwBQCdASoSACAAPwFysVIrJqSiqAqpYCAJQAAR/sDnC14aUJcIynD+fj+wj8IWh6QFGHwAAP7DD+EjuFHlJ7I+DPzzUkgNSoeFP9ViJpU4qdVeqv7wTYtSeRYjnZ7h71dJISw7ldWAcM+H/ijLsbo3SVzE4vUJGsZzcf3OTMc9iUIuAi6GEMrWJtVqBxR6wPYiV1FA3Ef2/gmpg6aTevfYY0hCQGU0XhX5iYc2Jy17Qc6dYAA=",
+  "study-habits":"UklGRswAAABXRUJQVlA4IMAAAAAwBQCdASoSACAAPwFysVIrJqSiqAqpYCAJYgAIEEgAHre3fqLOnShvFEORCuDxnFiEAADqe/c1eRjUXpxY7zrvLIzPYCGaD+8pSdSqEEW99KD77c7ifuT9ZB/BludoYyr1oeAJciHI1O+ER34LgKBdvOGnmo+DVTfZbTrOc80z3JjYENMbXjTC2OgzJ2ZoV4T3d4dVnAcvFIWAxeoDoljhV9hgd/NuvpLxl8gurkZOztzpwcp4UTkDsGwUHvoAAAA=",
+  "product-shots":"UklGRpQAAABXRUJQVlA4IIgAAAAQBQCdASoSACAAPwForE8rJaQiMBgMAWAgCUAXugaN0Ia6YPRa9nonF239vfnCREAAAP6u/9yjzCOqF6IEqgO1sFBSHm88ETqU+hhZeSEvJ5+qLGtSNOvo+SRwuAGLg9iflv4YCdSfu2hy/1Ht3rdq5OTfU4d3Jnt112EhVO9Un2Pg6llcBWAA",
+  "skincare":"UklGRsQAAABXRUJQVlA4ILgAAADwBACdASoSACAAPwFys1GrJqSiqAqpYCAJQBWABc71oCgM4dyWMC9W05melUlVBIgA/leK5LTWjNwY5INwj/TOWpUj98RSUKNCX8vXw4Yn72Wp8xDvzUsAdar+caeRcNeqnVxV6BYvp5PFMZkEQAxVhtipSgfB5GXhxqZRk42OLNHZfCetYV8cKbBLZ6BHkSH0FuarmbEPgyAKKjdZSZWaMQ53/qNVAsRPs9lGSjVTvU9ZedeXgAAA",
+  "coffee":"UklGRs4AAABXRUJQVlA4IMIAAACQBQCdASoSACAAPwFwr1CrJqQisBgIAWAgCUAYOYZ3+eIGb8ulidFnb+3GbnQLi75s7qf9AAD+6NV+uTLVFESDYGh76T2wNSyO6bRmXobJnVvQwefoGrM/OCzIxAq+2JhD80oOyBJ6sRScE+y4FIzwQtjb1//Jmt+zy+Mb59yb0o7zMrhe0eawLDCOCkuL9a6EGFlQtIGXgZaArRyVDF1MA9fXFoNJ0/kE7mkHVh88D57OKtjq3oo30k9Gm2oew3QAAA==",
+  "study-fast":"UklGRrIAAABXRUJQVlA4IKYAAADQBACdASoSACAAPwF0r1KrJqQiqAqpYCAJZACo9C2dEz5rSZunaCSa+VN+Rfqb6ADkLjhhJZfrCndnfDO3Lifh//353kz/+iD0K64dLQePdXA9N3rRZFwJK1ZwGyG3O4JEAaIPLz6K4R8VDKxTsOrRDVgmxWP7z2YHY7pCJaaNGSqtGFy6cGbV48wJ6ax7JFFQjPImGDBw8CWiimP9vowCfFOWOoAA",
+  "new-york":"UklGRs4AAABXRUJQVlA4IMIAAABwBQCdASoSACAAPwFyrlCrJyQisBgIAWAgCWUAwA0GCf4FOWPjCCah6FqCIF3cM1A2c6lgAP64L1j9DZstwJildf0xRvg4OEQlTcuD1uPVL0pVZPQ+UL0JJT7IDQpchKltr2klZXgCssYx83NcuOPJhktyFAm0jD+NmgZ8t8uOh45wLbj5nD3Mkdy1YoMg8GTjD6xk4t0FCXdRigIBb2QIEp6Kt7bnVnkEYEfHkWMwIcVfWLoIogCFZhPbnXULAoAAAA==",
+  "food-trip":"UklGRvQAAABXRUJQVlA4IOgAAADwBQCdASoSACAAPwForE6rJaQiMAgBYCAJQBhWZjBAPX/Fs0LtpX5CIHmD3+hSiMu8B5EbEv5xgAD9/JO1OTpHx5lPPpxT0YIXDxnp5UjoizJqQhLt2hiJlIaZi0bTrKljIHTKMTgyzAE2KeYYx2mwyChx/AaocqzgUQdW1hRm7RtqD6z+zBNOVFdPOhYNGNtzWIODOAfvtkJ51FDfrnfEsxwBdjQJL3uHPezXVNZJ6wttbRdQrrxTA8haDdeuGRH2QwdLGN0w6e8ZLPNCKq2svVN8dRrQxy5v+d7+R1J6KunRdgDcgAAA",
+  "make-friends":"UklGRrgAAABXRUJQVlA4IKwAAACwBQCdASoSACAAPwFurVCrJiQisBgIAWAgCWIAuyDJif4Fr1IZElzMjlFhJOTU4aCOL0GeWQAA/RNa49mYU4/gj9dFzqhOpCIo6J+QLVdsg9t9n5aRCDyr1ejcCIcOf1D5347IUzrniOIEks13ZrBiXc+C5YPsFxXiq4dy+u0Q+zN3JWnHnxvUgcad6guFRa+M0S7h3GyjMWNXH41QMqg3I6zjn4HtE3TCAAAA",
+  "start-content":"UklGRq4AAABXRUJQVlA4IKIAAADQBACdASoSACAAPwFsr1ErJaQisBgIAWAgCWQAAHwUftgKD18kDt8eFn0qthZjuADqfqa7/QizYlxLjxS4C7LSLnHOPdwS00EjU6FTlbQQtYp8Nago/oPi5f9Wk0k5lHezdigzBXY0FELtn94ETLIqwmbGrr8499VpV7ogyOOHpO+ozhUTY47cHjFZWIjMjukwMPQJTXRVWe7H4iG0LOeEAAA=",
+};
 const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 
 const tile=(v,i)=>{
-  const t=el('button','tile r '+(v.size||'')),m=el('video'),f='videos/'+v.file,wide=/wide/.test(v.size);
+  const t=el('button','tile r '+(v.size||'')),m=el('video'),p=el('img'),f='videos/'+v.file,wide=/wide/.test(v.size);
   t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
-  Object.assign(m,{src:f+'-preview.mp4',poster:f+'.jpg',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
-  m.dataset.f=f;m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)m.style.setProperty('--at',v.at);if(v.atWide)m.style.setProperty('--at-wide',v.atWide);
+  Object.assign(m,{src:f+'-preview.mp4',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
+  m.dataset.f=f;m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)t.style.setProperty('--at',v.at);if(v.atWide)t.style.setProperty('--at-wide',v.atWide);
+  Object.assign(p,{src:f+'.jpg',alt:'',draggable:false});if(BLUR[v.file])t.style.backgroundImage=`url(data:image/webp;base64,${BLUR[v.file]})`;
   const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(/big/.test(v.size)?34:31,150/v.word.length)+'cqw';
-  t.append(m,el('span','tag mono',v.tag),w);
+  t.append(p,m,el('span','tag mono',v.tag),w);
   t.onclick=()=>openVideo(f);
   return t;
 };
@@ -259,7 +277,9 @@ const dlg=$('#player'),box=dlg.querySelector('.screen'),previews=[...document.qu
 let now=null,quiet=false;
 const tap=box.querySelector('.tap'),bar=dlg.querySelector('.bar');
 const paused=p=>{box.classList.toggle('paused',p);if(p)box.classList.remove('wait');[tap,$('#pp')].forEach(b=>b.setAttribute('aria-label',p?'Play':'Pause'))};
-const start=m=>calm||dlg.open||m.play().catch(()=>{});
+const shown=m=>{if(m.classList.contains('on'))return;const ok=()=>m.classList.add('on');
+  m.requestVideoFrameCallback?.(ok);m.addEventListener('timeupdate',ok,{once:true})};
+const start=m=>calm||dlg.open||(shown(m),m.play().catch(()=>{}));
 const load=f=>{
   let v=full.get(f);if(v)return v;
   v=el('video');Object.assign(v,{playsInline:true,preload:'metadata',src:f+'.mp4'});v.setAttribute('playsinline','');
@@ -318,6 +338,10 @@ document.querySelectorAll('.r,.w').forEach(e=>seen.observe(e));
 /* silent previews play only while on screen */
 const play=new IntersectionObserver(es=>es.forEach(({target:m,isIntersecting:on})=>{if(on){onScreen.add(m);start(m);setTimeout(early,300,m)}else{onScreen.delete(m);m.pause();drop(m.dataset.f)}}),{threshold:.35});
 previews.forEach(m=>play.observe(m));
+
+/* previews start loading a little before they are needed. Far from the screen, the still picture takes over again */
+const near=new IntersectionObserver(es=>es.forEach(({target:m,isIntersecting:on})=>{if(on){if(!calm)m.preload='auto'}else m.classList.remove('on')}),{rootMargin:'60% 0px'});
+previews.forEach(m=>near.observe(m));
 
 /* page goes dark while the videos are on screen */
 const work=$('#work');let wasDark=null;
