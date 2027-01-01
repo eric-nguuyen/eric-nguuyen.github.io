@@ -71,7 +71,9 @@ h3{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1;margin-top
 .hint{margin-top:16px;opacity:.7}
 .tag{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--cream);font-size:12px}
 .tile:not(.big,.wide) .tag{left:8px;top:8px;padding:4px 7px;font-size:11px}
-.word{position:absolute;inset:auto 0 0;padding:1em .09em .13em;font-weight:900;letter-spacing:-.05em;line-height:.9;background:linear-gradient(transparent,rgb(0 0 0/.62))}
+.word{position:absolute;inset:auto 0 0;padding:1em .09em .13em;font-weight:900;letter-spacing:-.05em;line-height:.9;background:linear-gradient(transparent,rgb(0 0 0/.62) 75%)}
+.type{display:block;margin:7px 8px 6px 6px;font-size:clamp(9.5px,(100cqw - 27px)/var(--n)/.57,11px);line-height:1.25;letter-spacing:-.03em;text-wrap:balance}
+:is(.big,.wide) .type{margin:9px 8px 5px 4px;font-size:13px}
 
 /* links */
 .links{list-style:none;padding:0;margin-top:34px;border-top:1px solid var(--line)}
@@ -156,6 +158,8 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
   .end h2{font-size:min(13.5vw,200px)}
   h3{font-size:clamp(30px,3.2vw,44px);margin-top:60px}
   .grid+h3{margin-top:96px}
+  .type{font-size:13px}
+  :is(.big,.wide,.double) .type{font-size:15px}
   .grid{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
   #videos{container-type:inline-size}
   .tile,.tile.big,.tile.wide{grid-column:auto;aspect-ratio:auto;height:calc((100cqw - 42px)/4*16/9)}
@@ -224,23 +228,24 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
    name-preview.mp4 (short and silent, plays in the grid) and name.jpg (cover picture).
    first: true means the video opens on a different picture than its cover, saved as name-first.jpg.
    word is the big label (Tech, SaaS, Lifestyle...); longer words shrink to fit.
+   tag is the label in the top corner (what it is about); type is the line under the big word (the kind of video).
    size: "big" is full width and tall on phones, "wide" is full width and square, "double" spans two columns on a
    computer (each computer row holds four columns). They can be combined. at: which part of the video a wide tile shows (0% top, 100% bottom); atWide: the same for a
    double tile on a computer. */
 const GROUPS=[
   {title:"With a product",videos:[
-    {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big double",atWide:"62%"},
-    {file:"study-habits", word:"Tech",     tag:"Study app"},
-    {file:"product-shots",word:"SaaS",     tag:"AI photo app",first:true},
-    {file:"skincare",     word:"Health",   tag:"Skincare product",size:"double",atWide:"60%"},
-    {file:"coffee",       word:"Food",     tag:"Seasonal drink",first:true,size:"double",atWide:"57%"},
+    {file:"best-summer",  word:"Tech",     tag:"Social app",type:"Talking head",size:"big double",atWide:"62%"},
+    {file:"study-habits", word:"Tech",     tag:"Study app",type:"Talking head"},
+    {file:"product-shots",word:"SaaS",     tag:"AI photo app",type:"App demo",first:true},
+    {file:"skincare",     word:"Health",   tag:"Skincare product",type:"Testimonial",size:"double",atWide:"60%"},
+    {file:"coffee",       word:"Food",     tag:"Seasonal drink",type:"Voiceover b-roll + review",first:true,size:"double",atWide:"57%"},
   ]},
   {title:"Just me",videos:[
-    {file:"study-fast",   word:"Education",tag:"Study tips",first:true,size:"wide double",at:"26%",atWide:"32%"},
-    {file:"new-york",     word:"Travel",   tag:"New York",first:true,size:"double"},
-    {file:"food-trip",    word:"Food",     tag:"Los Angeles",first:true,size:"double"},
-    {file:"make-friends", word:"Lifestyle",tag:"Campus life"},
-    {file:"start-content",word:"Creator",  tag:"Content tips"},
+    {file:"study-fast",   word:"Education",tag:"Study tips",type:"Talking head",first:true,size:"wide double",at:"26%",atWide:"32%"},
+    {file:"new-york",     word:"Travel",   tag:"New York",type:"B-roll vlog",first:true,size:"double"},
+    {file:"food-trip",    word:"Food",     tag:"Los Angeles",type:"Trend",first:true,size:"double"},
+    {file:"make-friends", word:"Lifestyle",tag:"Campus life",type:"Talking head"},
+    {file:"start-content",word:"Creator",  tag:"Content tips",type:"Talking head"},
   ]},
 ];
 /* tiny blurred covers, so a tile is never empty while its picture loads. Optional: a video without one still works */
@@ -261,11 +266,13 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.t
 
 const tile=(v,i)=>{
   const t=el('button','tile r '+(v.size||'')),m=el('video'),p=el('img'),f='videos/'+v.file,wide=/wide/.test(v.size);
-  t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
+  t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}, ${v.type}`);t.style.setProperty('--d',i*.08+'s');
   Object.assign(m,{src:f+'-preview.mp4',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
   t.video=m;t.dataset.f=f;t.dataset.c=f+(v.first?'-first':'')+'.jpg';m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)t.style.setProperty('--at',v.at);if(v.atWide)t.style.setProperty('--at-wide',v.atWide);
   Object.assign(p,{src:f+'.jpg',alt:'',draggable:false});if(BLUR[v.file])t.style.backgroundImage=`url(data:image/webp;base64,${BLUR[v.file]})`;
   const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(/big/.test(v.size)?34:31,150/v.word.length)+'cqw';
+  /* a long type shrinks a little to stay on one line; the invisible joiner keeps words like b-roll whole if it still wraps */
+  const k=el('span','type mono',v.type.replaceAll('-','-\u2060'));k.style.setProperty('--n',v.type.length);w.append(k);
   t.append(p,m,el('span','tag mono',v.tag),w);
   t.onclick=()=>openVideo(t);
   t.onpointerdown=()=>load(t).preload='auto';
