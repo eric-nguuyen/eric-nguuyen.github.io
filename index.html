@@ -224,10 +224,11 @@ dialog[open]{animation:open .28s var(--ease)}
    double tile on a computer. */
 const GROUPS=[
   {title:"With a product",videos:[
-    {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big"},
+    {file:"best-summer",  word:"Tech",     tag:"Social app",size:"big double",atWide:"62%"},
     {file:"study-habits", word:"Tech",     tag:"Study app"},
     {file:"product-shots",word:"SaaS",     tag:"AI photo app"},
-    {file:"skincare",     word:"Health",   tag:"Skincare product",size:"wide",at:"64%"},
+    {file:"skincare",     word:"Health",   tag:"Skincare product",size:"double",atWide:"60%"},
+    {file:"coffee",       word:"Coffee",   tag:"Vancouver bakery",size:"double",atWide:"66%"},
   ]},
   {title:"Just me",videos:[
     {file:"study-fast",   word:"Education",tag:"Study tips",size:"wide double",at:"26%",atWide:"32%"},
@@ -245,7 +246,7 @@ const tile=(v,i)=>{
   t.type='button';t.setAttribute('aria-label',`Play video: ${v.word}, ${v.tag}`);t.style.setProperty('--d',i*.08+'s');
   Object.assign(m,{src:f+'-preview.mp4',poster:f+'.jpg',muted:true,loop:true,playsInline:true,preload:'none',tabIndex:-1});
   m.dataset.f=f;m.setAttribute('playsinline','');m.setAttribute('muted','');if(v.at)m.style.setProperty('--at',v.at);if(v.atWide)m.style.setProperty('--at-wide',v.atWide);
-  const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(v.size==='big'?34:31,150/v.word.length)+'cqw';
+  const w=el('span','word',v.word);w.style.fontSize=wide?Math.min(26,165/v.word.length)+'cqw':Math.min(/big/.test(v.size)?34:31,150/v.word.length)+'cqw';
   t.append(m,el('span','tag mono',v.tag),w);
   t.onclick=()=>openVideo(f);
   return t;
