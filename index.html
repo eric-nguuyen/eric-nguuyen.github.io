@@ -14,6 +14,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="eric.webp" as="image" media="(max-width:759px) and (min-resolution:2.5dppx)">
+<link rel="preload" href="eric-small.webp" as="image" media="(max-width:759px) and (max-resolution:2.49dppx)">
+<link rel="preload" href="eric-wide.webp" as="image" media="(min-width:760px)">
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 document.documentElement.classList.add('js');
@@ -48,7 +51,17 @@ h1,h2{font-weight:900;letter-spacing:-.05em;line-height:.88}
 header{min-height:66svh}
 .top{display:flex;justify-content:space-between;gap:16px;padding-top:max(20px,env(safe-area-inset-top))}
 .top b{font-weight:400;opacity:.62}
-h1{font-size:min(25.2vw,210px);margin:15svh 0 0 -.04em;padding-bottom:.12em}
+/* everything here is sized in the name's own em, so the portrait and the name keep their fit on every screen */
+.name{position:relative;isolation:isolate;font-size:min(25.2vw,210px);margin-top:2.57em}
+h1{font-size:1em;margin-left:-.04em;padding-bottom:.12em}
+.me{position:absolute;z-index:-1;right:-.957em;top:-2.54em;width:3.826em;height:auto;pointer-events:none}
+body.dark .me.r{opacity:0}
+/* the shoulder runs off the edge of the page */
+main{overflow-x:clip}
+/* short phones: a smaller name, so the button still fits on the first screen */
+@media (max-width:759px) and (max-height:600px) and (orientation:portrait){.name{font-size:min(25.2vw,14.6svh)}}
+/* phone on its side */
+@media (max-width:759px) and (max-height:480px){.name{font-size:min(25.2vw,24svh)}}
 h1 span,h2 span{display:inline-block}
 .intro{display:flex;flex-direction:column;gap:24px;margin-top:22px}
 .intro p{font-weight:600;font-size:clamp(21px,2.1vw,28px);line-height:1.25;letter-spacing:-.025em;max-width:17em;text-wrap:balance}
@@ -168,7 +181,9 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
 @media (hover:hover){.soc a:hover{opacity:.6}.row button:hover{opacity:.65}.tile:hover :is(img,video){transform:scale(1.03)}.links a:hover{padding-inline:14px}.btn:hover{transform:translateY(-2px)}}
 @media (min-width:760px){
   :root{--pad:36px}
-  h1{font-size:min(17.2vw,250px);margin-top:20svh;white-space:nowrap}
+  .name{font-size:min(17.2vw,235px);margin-top:1.4em}
+  h1{white-space:nowrap}
+  .me{right:-.222em;top:-1.39em;width:1.92em}
   h1 br{display:none}
   .intro{flex-direction:row;justify-content:space-between;align-items:flex-end;margin-top:34px}
   h2{font-size:clamp(76px,10vw,140px)}
@@ -195,6 +210,8 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
 .double{background-position:50% var(--at-wide,var(--at,50%))}
   .double :is(img,video){object-position:50% var(--at-wide,var(--at,50%))}
 }
+/* wide screens: the portrait ends before the edge of the window, so its shoulder fades out */
+@media (min-width:1390px){.me{-webkit-mask:linear-gradient(to left,transparent 2%,#000 22%);mask:linear-gradient(to left,transparent 2%,#000 22%)}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,.js .r,.js .w span{transition:none!important}
@@ -206,7 +223,10 @@ body:has(dialog[open]) .float{opacity:0;transition:none}
 <main>
   <header class="wrap" id="top">
     <div class="top mono"><span>LA <b data-off="America/Los_Angeles"></b></span><span>Vancouver <b data-off="Etc/GMT+7"></b></span></div>
-    <h1 class="w" aria-label="Eric Nguyen"><span>Eric</span><br> <span style="--i:1">Nguyen</span></h1>
+    <div class="name">
+      <picture><source media="(min-width:760px)" srcset="eric-wide.webp"><source media="(max-resolution:2.49dppx)" srcset="eric-small.webp"><img class="me r" style="--d:.12s" src="eric.webp" width="1128" height="1311" alt="Portrait of Eric, printed in small black dots" fetchpriority="high"></picture>
+      <h1 class="w" aria-label="Eric Nguyen"><span>Eric</span><br> <span style="--i:1">Nguyen</span></h1>
+    </div>
     <div class="intro">
       <p class="r" style="--d:.25s">Gen Z lifestyle and tech creator, based in LA and Vancouver.</p>
       <div class="btns r" id="cta" style="--d:.35s"><a class="btn go" href="#contact">Work with me</a><div class="soc"><a href="mailto:ericnguyen.ugc@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" aria-hidden="true" class="env"><rect x="1.6" y="4" width="20.8" height="16" rx="3"/><path d="m2.6 6.6 9.4 7 9.4-7"/></svg></a><a href="https://www.tiktok.com/@eric.n" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tiktok"/></svg></a><a href="https://www.instagram.com/eric.nvd/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-instagram"/></svg></a><a href="https://www.youtube.com/@eric.nguuyen" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-youtube"/></svg></a></div></div>
@@ -394,7 +414,9 @@ dlg.onclose=()=>{
 
 /* fade in and rise as things scroll into view */
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
-document.querySelectorAll('.r,.w').forEach(e=>seen.observe(e));
+/* the top shows itself on opening, without waiting for a scroll. The portrait waits until it has loaded */
+const show=e=>e.closest('header')?requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('in'))):seen.observe(e);
+document.querySelectorAll('.r,.w').forEach(e=>e.complete===false?e.onload=()=>show(e):show(e));
 
 /* silent previews play only while on screen, and start loading a little before that. Far from the screen, the still
    picture takes over again and the parked video is let go */
@@ -416,8 +438,10 @@ addEventListener('scroll',shade,{passive:true});addEventListener('resize',shade)
 
 /* floating button: after the first screen, hidden again at the contact block */
 const hide={cta:true,contact:false};
-const fl=new IntersectionObserver(es=>{es.forEach(e=>hide[e.target.id]=e.isIntersecting);$('#float').classList.toggle('on',!hide.cta&&!hide.contact)});
-fl.observe($('#cta'));fl.observe($('#contact'));
+const fl=es=>{es.forEach(e=>hide[e.target.id]=e.isIntersecting);$('#float').classList.toggle('on',!hide.cta&&!hide.contact)};
+/* the big margin counts a button still below the screen as seen, so the floating one only comes once you've scrolled past it */
+new IntersectionObserver(fl,{rootMargin:'0px 0px 9999px 0px'}).observe($('#cta'));
+new IntersectionObserver(fl).observe($('#contact'));
 
 /* local times. Vancouver has stayed on UTC-7 all year since March 2026, so its offset is fixed here
    because older phones still have the old rule. */
